@@ -1,5 +1,6 @@
 #include "board/Board.hpp"
 #include <string>
+#include <format>
 
 #define CLR_RESET	"\e[0m"
 

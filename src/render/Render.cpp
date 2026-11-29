@@ -3,6 +3,7 @@
 
 #include <cstdio>
 #include <iostream>
+#include <cstdlib>
 #include <stdexcept>
 #include <SDL2/SDL2_gfxPrimitives.h>
 
@@ -25,11 +26,9 @@ namespace
 
     constexpr int StoneSize = GridSpacing * 0.8f; // Size of the stone based on the board size
 
-	// Font shipped in the repo, so it works on any machine (Mac, Fedora, school).
-	// Path is relative to the working dir: launch ./Gomoku from the repo root.
 	constexpr const char *RepoFontPath = "assets/DejaVuSans-Bold.ttf";
 
-	// Returns the repo font, or nullptr if it can't be opened (caller falls back).
+	// Returns the repo font
 	TTF_Font *loadRepoFont(int size)
 	{
 		return TTF_OpenFont(RepoFontPath, size);
@@ -62,6 +61,12 @@ Render::~Render()
 // ---------------- Initialization ----------------
 void Render::initRender()
 {
+    if (std::getenv("WSL_DISTRO_NAME") != nullptr
+        || std::getenv("WSL_INTEROP") != nullptr) {
+        setenv("SDL_VIDEODRIVER", "x11", 0);
+        setenv("LIBGL_ALWAYS_SOFTWARE", "1", 1);
+    }
+
     if (SDL_Init(SDL_INIT_VIDEO) < 0) {
         throw (std::runtime_error(
             std::string("SDL not initialized: ") + SDL_GetError()));
@@ -76,22 +81,15 @@ void Render::initRender()
             std::string("Window could not be created: ") + SDL_GetError()));
     }
 
-    this->_renderer = SDL_CreateRenderer(this->_window, -1, SDL_RENDERER_ACCELERATED);
-    if (!this->_renderer) {
-        this->_renderer = SDL_CreateRenderer(this->_window, -1,
-            SDL_RENDERER_SOFTWARE);
-    }
+    this->_renderer = SDL_CreateRenderer(this->_window, -1,
+        SDL_RENDERER_SOFTWARE);
     if (!this->_renderer) {
         throw (std::runtime_error(
             std::string("Renderer could not be created: ") + SDL_GetError()));
     }
 
-    // 1) Font from the repo (assets/), portable across machines.
     this->_font = loadRepoFont(32);
 
-    // 2) Fallback: previous behaviour, hardcoded Linux system paths.
-    //    DejaVu Bold (Debian/Ubuntu layout), then Noto Sans (Fedora layout).
-    //    These paths don't exist on macOS, and /usr is read-only there (SIP).
     if (!this->_font) {
         this->_font = TTF_OpenFont(
             "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 32);

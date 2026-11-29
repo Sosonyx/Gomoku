@@ -23,13 +23,14 @@ class Board
 		static inline constexpr size_t	nCaptureToWin	= BoardConfig::nCaptureToWin;
 		static inline constexpr size_t	BoardSize		= BoardConfig::BoardSize;
 		static inline constexpr size_t	MinLenToWin		= BoardConfig::MinLenToWin;
-
+		static inline constexpr int		NearRange		= 2;
 
 		template<typename T>
 		using BoardArr = T[BoardSize][BoardSize];
 
 	private:
 		BoardArr<Stone> 	_board;
+		BoardArr<uint8_t>	_near; // Number of stones near this position, used for move generation
 
 		size_t		_nCapture[2] = {0, 0};
 		uint16_t	_nStone[2]  = {0, 0};
@@ -44,6 +45,8 @@ class Board
 		const Settings	&_settings;
 
 	private:
+
+		void	_updateNear(const Position pos, const int delta);
 
 		bool	_makes2Free3(const Move move, const PlayerID _player)	const;
 		// Handle captures
@@ -63,6 +66,7 @@ class Board
 
 		bool	_checkWinner(const Position pos, const PlayerID player);
 
+		
 		inline bool	_setWinner(const Stone stone = Stone::NONE) {
 			_winner = stone;
 			_done = true;
@@ -88,6 +92,10 @@ class Board
 				++_nStone[toInt(toPlayer(stone))];
 			if (oldStone != Stone::NONE)
 				--_nStone[toInt(toPlayer(oldStone))];
+			if (oldStone == Stone::NONE)		// vide -> pierre
+				_updateNear(pos, +1);
+			else if (stone == Stone::NONE)		// pierre -> vide
+				_updateNear(pos, -1);
 			_updateInsideAnalyse(pos);
 		}
 
@@ -145,8 +153,9 @@ class Board
 			return (_winner);
 		}
 
-		uint64_t evaluate(const Board &b, PlayerID p);
 		uint16_t getCapture(PlayerID player) const;
 
 		friend std::ostream &operator<<(std::ostream &os, const Board &board);
+
+		int generateMoves(const PlayerID player, Move out[]) const;
 };

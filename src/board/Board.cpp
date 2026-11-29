@@ -6,9 +6,12 @@
 #include <stdexcept>
 
 Board::Board(const Settings &settings)
-:	_settings(settings)
+:	_lastMoveWinner(Stone::NONE),
+	_lastMoveWinningPos(Position(0, 0)),
+	_settings(settings)
 {
 	std::memset(_board, static_cast<uint8_t>(Stone::NONE), sizeof(_board));
+	std::memset(_near, 0, sizeof(_near));
 }
 
 Stone	Board::_positionHas5(const Position pos) const {
@@ -180,7 +183,7 @@ void			Board::RestoreMove(const RestoreMoveInfo RMI)
 {
 	const Stone	stoneMove = getStoneAt(RMI._move);
 	if (stoneMove == Stone::NONE)
-		throw ("Board::RestoreMove called with a nonexisting move");
+		throw (std::runtime_error("Board::RestoreMove called with a nonexisting move"));
 
 	const PlayerID	playerMove = toPlayer(stoneMove);
 
@@ -223,3 +226,40 @@ uint16_t Board::getCapture(PlayerID player) const {
 	return (_nCapture[toInt(player)]);
 }
 
+void	Board::_updateNear(const Position pos, const int delta) {
+	for (int i = -NearRange; i <= NearRange; ++i) {
+		for (int j = -NearRange; j <= NearRange; ++j) {
+			if (i == 0 && j == 0)
+				continue ;
+			const int	nx = pos.x + i;
+			const int	ny = pos.y + j;
+			if (nx < 0 || nx >= BoardSize || ny < 0 || ny >= BoardSize)
+				continue ;
+			_near[nx][ny] = static_cast<uint8_t>(_near[nx][ny] + delta);
+		}
+	}
+}
+
+// Generate all legal moves for a player, return the number of moves generated
+// We only generate moves that are near existing stones
+// Near contains the number of stones near a position, if near == 0 we don't generate the move
+// nStone is the number of stones on the board, if nStone == 0 we generate the center move
+// out contains the generated moves, it must be large enough to hold all moves
+int	Board::generateMoves(const PlayerID player, Move out[]) const {
+	if (_nStone[0] + _nStone[1] == 0) {
+		out[0] = Move(BoardSize / 2, BoardSize / 2);
+		return (1);
+	}
+
+	int	count = 0;
+	for (size_t x = 0; x < BoardSize; ++x) {
+		for (size_t y = 0; y < BoardSize; ++y) {
+			if (_board[x][y] != Stone::NONE || _near[x][y] == 0)
+				continue ;
+			const Move	move(x, y);
+			if (isMoveLegal(move, player))
+				out[count++] = move;
+		}
+	}
+	return (count);
+}

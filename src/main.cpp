@@ -8,25 +8,24 @@
 
 #ifdef TEST
 
-int	main(void)
-{
-	const Settings	settings;	
-	PlayerID	turn = PlayerID::P1;
-	Board board(settings);
+// int	main(void)
+// {
+// 	const Settings	settings;	
+// 	PlayerID	turn = PlayerID::P1;
+// 	Board board(settings);
 
-	for (uint64_t i = 0; !board.done() ;++i) {
-		Move	bestMove = getBestMove(board, turn);
+// 	for (uint64_t i = 0; !board.done() ;++i) {
+// 		Move	bestMove = getBestMove(board, turn);
 
-		board.playStone(bestMove, turn);
-		std::cout << board;
-		turn = getOther(turn);
-		if (i >= 2)	break;
-		(void)bestMove;
-	}
-	return (0);
-}
+// 		board.playStone(bestMove, turn);
+// 		std::cout << board;
+// 		turn = getOther(turn);
+// 		if (i >= 2)	break;
+// 		(void)bestMove;
+// 	}
+// 	return (0);
+// }
 
-#elif
 
 int	main(void)
 {
