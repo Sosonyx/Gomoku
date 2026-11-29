@@ -1,8 +1,6 @@
 #pragma once
 
 #include <cstdint>
-#include <cstring>
-#include <exception>
 #include <stdexcept>
 #include <iostream>
 
@@ -139,21 +137,11 @@ class Board
 		inline Stone	getWinner(void)	const {
 			if (_done == false)
 				throw (std::runtime_error("GetWinner call when Board is not done"));
-			switch (_winner) {
-				case (Stone::NONE):
-					std::cout << " -- Tie -- " << std::endl;
-					break ;
-				case (Stone::P1):
-					std::cout << " -- P1 -- " << std::endl;
-					break ;
-				case (Stone::P2):
-					std::cout << " -- P2 -- " << std::endl;
-					break ;
-			}
 			return (_winner);
-		}
+			}
 
 		uint16_t getCapture(PlayerID player) const;
+		std::int64_t evaluate(PlayerID player) const;
 
 		friend std::ostream &operator<<(std::ostream &os, const Board &board);
 

@@ -15,14 +15,8 @@ namespace ScoringWeights {
     constexpr std::int32_t Free2 = 1000;
     constexpr std::int32_t Free1 = 100;
 
-    // Blocked position score
-    constexpr std::int32_t Blocked4 = 0;
-    constexpr std::int32_t Blocked3 = 1000;
-    constexpr std::int32_t Blocked2 = 100;
-    constexpr std::int32_t Blocked1 = 10;
-
     // Half blocked position score
-    constexpr std::int32_t HalfBlocked4 = 10000;
+    constexpr std::int32_t HalfBlocked4 = Win / 4;
     constexpr std::int32_t HalfBlocked3 = 1000;
     constexpr std::int32_t HalfBlocked2 = 100;
     constexpr std::int32_t HalfBlocked1 = 10;

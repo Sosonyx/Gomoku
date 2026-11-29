@@ -76,42 +76,146 @@
 #include "board/RestoreMoveInfo.hpp"
 #include "analysis/ScoringWeights.hpp"
 
+#include <algorithm>
+
 namespace {
 
-constexpr MoveScore::Score	Inf = 1'000'000'000;	// superieur a tout score reel
+	constexpr MoveScore::Score	Inf = ScoringWeights::Win;
+	constexpr int				MaxSearchMoves = 10;
 
-MoveScore	negamax(Board &board, const PlayerID player, const uint64_t depth, const uint64_t ply,
+	enum class Obvious { None, Win, Forced, Lost }; // Forced is when we have to play a move to avoid losing next turn
+
+Obvious	checkObvious(Board &board, const PlayerID player, Move moves[], int &nMoves, Move &winMove)
+{
+	const PlayerID	other = getOther(player);
+
+	// 1. un de mes coups gagne-t-il tout de suite ?
+	for (int i = 0; i < nMoves; ++i) {
+		const RestoreMoveInfo	rmi = board.RMI_playStone(moves[i], player);
+		const bool				wins = board.done() && board.getWinner() == toStone(player);
+
+		board.RestoreMove(rmi);
+		if (wins) {
+			winMove = moves[i];
+			return (Obvious::Win);
+		}
+	}
+
+	Move		oppMoves[Board::BoardSize * Board::BoardSize];
+	Move		threats[Board::BoardSize * Board::BoardSize];
+	int			nThreats = 0;
+	const int	nOpp = board.generateMoves(other, oppMoves);
+
+	for (int i = 0; i < nOpp; ++i) {
+		const RestoreMoveInfo	rmi = board.RMI_playStone(oppMoves[i], other);
+		const bool				wins = board.done() && board.getWinner() == toStone(other);
+
+		board.RestoreMove(rmi);
+		if (wins)
+			threats[nThreats++] = oppMoves[i];
+	}
+	if (nThreats == 0)
+		return (Obvious::None);
+
+	int	nKept = 0;
+	for (int i = 0; i < nMoves; ++i) {
+		const RestoreMoveInfo	rmi = board.RMI_playStone(moves[i], player);
+		bool					safe = true;
+
+		for (int t = 0; t < nThreats && safe; ++t) {
+			if (board.getStoneAt(threats[t]) != Stone::NONE || !board.isMoveLegal(threats[t], other))
+				continue ;
+			const RestoreMoveInfo	rmiOpp = board.RMI_playStone(threats[t], other);
+
+			safe = !(board.done() && board.getWinner() == toStone(other));
+			board.RestoreMove(rmiOpp);
+		}
+		board.RestoreMove(rmi);
+		if (safe)
+			moves[nKept++] = moves[i];
+	}
+	nMoves = nKept;
+	return (nKept == 0 ? Obvious::Lost : Obvious::Forced);
+}
+
+void	getOnlyGoodMovesToSearch(Board &board, const PlayerID player, Move moves[], int &nMoves) // We ran the moves and keep only the best ones, to reduce the search space
+{
+	MoveScore	ranked[Board::BoardSize * Board::BoardSize];
+
+	for (int i = 0; i < nMoves; ++i) {
+		const RestoreMoveInfo	rmi = board.RMI_playStone(moves[i], player);
+
+		ranked[i].move = moves[i];
+		if (!board.done())
+			ranked[i].score = board.evaluate(player);
+		else if (board.getWinner() == toStone(player))   ranked[i].score = Inf;
+		else if (board.getWinner() == Stone::NONE)       ranked[i].score = 0;
+		else                                             ranked[i].score = -Inf;
+		board.RestoreMove(rmi);
+	}
+
+	const int	keep = std::min(nMoves, MaxSearchMoves);
+	std::partial_sort(ranked, ranked + keep, ranked + nMoves, [](const MoveScore &left, const MoveScore &right) { // Sort by score descending
+			return (left.score > right.score);
+	});
+	nMoves = keep;
+	for (int i = 0; i < nMoves; ++i)
+		moves[i] = ranked[i].move;
+}
+
+MoveScore	negamax(Board &board, const PlayerID player, const uint64_t depth, const uint64_t movesSinceBeginning,
 					MoveScore::Score alpha, const MoveScore::Score beta)
 {
-	MoveScore	best;	// best.move = InvalidMove par defaut
+	MoveScore	best;
 
+	// If we are at the max depth, return the score of the board for the player
 	if (depth == 0) {
-		best.score = evaluate(player);
+		best.score = board.evaluate(player);
 		return (best);
 	}
 
+	// Generate all legal moves for the player
 	Move		moves[Board::BoardSize * Board::BoardSize];
-	const int	nMoves = board.generateMoves(player, moves);
+	int			nMoves = board.generateMoves(player, moves);
 
-	if (nMoves == 0) {	// plateau plein : egalite
+	// Tie
+	if (nMoves == 0) {
 		best.score = 0;
 		return (best);
 	}
 
+	if (depth == maxDepth) { // Only check for obvious win / lose at the first depth; maybe check at maxDepth - 1 too??
+		const Move	firstMove = moves[0];
+		Move		winMove;
+
+		switch (checkObvious(board, player, moves, nMoves, winMove)) {
+			case Obvious::Win:
+				best.move = winMove;
+				best.score = Inf - static_cast<MoveScore::Score>(movesSinceBeginning + 1);
+				return (best);
+			case Obvious::Lost:
+				best.move = firstMove;
+				best.score = -(Inf - static_cast<MoveScore::Score>(movesSinceBeginning + 2));
+				return (best);
+			default:
+				break ;
+		}
+	}
+
+	getOnlyGoodMovesToSearch(board, player, moves, nMoves);
 	best.score = -Inf;
 	for (int i = 0; i < nMoves; ++i) {
-		const RestoreMoveInfo	rmi = board.RMI_playStone(moves[i], player);
+		const RestoreMoveInfo	rmi = board.RMI_playStone(moves[i], player); // We play each move and get the RestoreMoveInfo to restore the board later
 		MoveScore::Score		score;
 
-		if (board.done()) {	// ce coup termine la partie
+		if (board.done()) {
 			const Stone				winner = board.getWinner();
-			const MoveScore::Score	winScore = ScoringWeights::Win - static_cast<MoveScore::Score>(ply + 1);
-
+			const MoveScore::Score	winScore = ScoringWeights::Win - static_cast<MoveScore::Score>(movesSinceBeginning + 1);
 			if (winner == Stone::NONE)				score = 0;
 			else if (winner == toStone(player))		score = winScore;
 			else									score = -winScore;
 		} else {
-			score = -negamax(board, getOther(player), depth - 1, ply + 1, -beta, -alpha).score;
+			score = -negamax(board, getOther(player), depth - 1, movesSinceBeginning + 1, -beta, -alpha).score; // Recursive call to negamax with the other player
 		}
 		board.RestoreMove(rmi);
 
@@ -121,7 +225,7 @@ MoveScore	negamax(Board &board, const PlayerID player, const uint64_t depth, con
 		}
 		if (score > alpha)
 			alpha = score;
-		if (alpha >= beta)	// coupure
+		if (alpha >= beta)
 			break ;
 	}
 	return (best);
@@ -132,3 +236,6 @@ MoveScore	negamax(Board &board, const PlayerID player, const uint64_t depth, con
 Move	getBestMove(Board boardCpy, PlayerID player) {
 	return (negamax(boardCpy, player, maxDepth, 0, -Inf, Inf).move);
 }
+
+// TODO : optimise with a transposition table, to avoid re-evaluating the same board position multiple times.
+//...

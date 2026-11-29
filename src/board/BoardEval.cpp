@@ -1,9 +1,13 @@
 #include <algorithm>
+#include <cstdint>
 
 #include "board/Board.hpp"
-#include "search/Evaluate.hpp"
+#include "analysis/ScoringWeights.hpp"
 
 namespace {
+
+using Score = std::int64_t;
+constexpr Score MaxEval = ScoringWeights::Win;
 
 struct Step { int dx; int dy; };
 constexpr Step	Steps[4] = { {1, 0}, {0, 1}, {1, 1}, {1, -1} };
@@ -29,11 +33,11 @@ Score	groupScore(const int len, const int openEnds) {
 	const bool	open = (openEnds == 2);
 
 	switch (len) {
-		case 1:		return (open ? Free1 : HalfBlocked1);
-		case 2:		return (open ? Free2 : HalfBlocked2);
-		case 3:		return (open ? Free3 : HalfBlocked3);
-		case 4:		return (open ? Free4 : HalfBlocked4);
-		default:	return (Win);	// 5 ou plus
+		case 1:		return (open ? ScoringWeights::Free1 : ScoringWeights::HalfBlocked1);
+		case 2:		return (open ? ScoringWeights::Free2 : ScoringWeights::HalfBlocked2);
+		case 3:		return (open ? ScoringWeights::Free3 : ScoringWeights::HalfBlocked3);
+		case 4:		return (open ? ScoringWeights::Free4 : ScoringWeights::HalfBlocked4);
+		default:	return (ScoringWeights::Win);	// 5 ou plus
 	}
 }
 
@@ -55,7 +59,7 @@ Score	alignmentsScore(const Board::BoardArr<Stone> &grid, const Stone me) {
 				while (inside(x + len * s.dx, y + len * s.dy) && grid[x + len * s.dx][y + len * s.dy] == me)
 					++len;
 				if (len >= 5) {
-					total += Win;
+					total += ScoringWeights::Win;
 					continue ;
 				}
 
@@ -74,13 +78,13 @@ Score	alignmentsScore(const Board::BoardArr<Stone> &grid, const Stone me) {
 
 }	// namespace
 
-Score	Board::evaluate(const PlayerID player) const {
+std::int64_t	Board::evaluate(const PlayerID player) const {
 	const PlayerID	other = getOther(player);
 	const size_t	maxCapture = nCaptureToWin;
 
 	Score	total = alignmentsScore(_board, toStone(player)) - alignmentsScore(_board, toStone(other));
 
-	total += CaptureScore[std::min<size_t>(_nCapture[toInt(player)], maxCapture)];
-	total -= CaptureScore[std::min<size_t>(_nCapture[toInt(other)], maxCapture)];
+	total += ScoringWeights::CaptureScore[std::min<size_t>(_nCapture[toInt(player)], maxCapture)];
+	total -= ScoringWeights::CaptureScore[std::min<size_t>(_nCapture[toInt(other)], maxCapture)];
 	return (std::clamp(total, -MaxEval, MaxEval));
 }

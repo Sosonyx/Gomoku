@@ -170,7 +170,7 @@ bool	LineView::winCanBeCaptured(void) const {
 	const ssize_t	iStart = -((!_negativeView.size() || _negativeView[0].stone != _stoneAtPos) ? 0 : _negativeView[0].len) + extraLen;
 		
 	const StepDir	&vDir = getStepDir();
-	for (auto iStep = iStart; iStep < lenToScan; ++iStep) {
+	for (auto iStep = iStart; iStep < iStart + static_cast<ssize_t>(lenToScan); ++iStep) { // To avoid OOB, we only check the middle part of the group, if there is a capture on the side, then it will be a capture on the middle part too
 		for (uint8_t iDir = 0; iDir < LineView::nDirection; ++iDir) {
 			if (static_cast<uint8_t>(_dir) == iDir)
 				continue ;

@@ -30,10 +30,3 @@ constexpr uint64_t maxDepth = 5;
 
 Move	getBestMove(Board boardCpy, PlayerID player);
 
-/*	--- TODO ---
-	add a MoveScore::Score Board::evaluateMove(Move move, PlayerId player)
-		-- Returns the result and score of the move, without doing the move in memory
-		-- It ll check for a 5 win
-		-- It ll check for a capture win
-		-- It ll calcultate the move score based on the number of capture made and on the alligments created
- */

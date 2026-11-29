@@ -3,6 +3,7 @@
 #include "analysis/LineView.hpp"
 #include "board/RestoreMoveInfo.hpp"
 
+#include <cstring>
 #include <stdexcept>
 
 Board::Board(const Settings &settings)
@@ -240,7 +241,7 @@ void	Board::_updateNear(const Position pos, const int delta) {
 	}
 }
 
-// Generate all legal moves for a player, return the number of moves generated
+// Generate all legal moves for a player, return the number of moves generated: 
 // We only generate moves that are near existing stones
 // Near contains the number of stones near a position, if near == 0 we don't generate the move
 // nStone is the number of stones on the board, if nStone == 0 we generate the center move
