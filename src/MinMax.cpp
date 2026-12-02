@@ -77,6 +77,7 @@
 #include "analysis/ScoringWeights.hpp"
 
 #include <algorithm>
+#include <cstring>
 
 namespace {
 
@@ -101,17 +102,17 @@ Obvious	checkObvious(Board &board, const PlayerID player, Move moves[], int &nMo
 		}
 	}
 
-	Move		oppMoves[Board::BoardSize * Board::BoardSize];
-	Move		threats[Board::BoardSize * Board::BoardSize];
+	Move		oppMoves[Board::NBoardPositions];
+	Move		threats[Board::NBoardPositions];
 	int			nThreats = 0;
 	const int	nOpp = board.generateMoves(other, oppMoves);
 
 	for (int i = 0; i < nOpp; ++i) {
 		const RestoreMoveInfo	rmi = board.RMI_playStone(oppMoves[i], other);
-		const bool				wins = board.done() && board.getWinner() == toStone(other);
+		const bool				oppWins = board.done() && board.getWinner() == toStone(other);
 
 		board.RestoreMove(rmi);
-		if (wins)
+		if (oppWins)
 			threats[nThreats++] = oppMoves[i];
 	}
 	if (nThreats == 0)
@@ -138,19 +139,20 @@ Obvious	checkObvious(Board &board, const PlayerID player, Move moves[], int &nMo
 	return (nKept == 0 ? Obvious::Lost : Obvious::Forced);
 }
 
-void	getOnlyGoodMovesToSearch(Board &board, const PlayerID player, Move moves[], int &nMoves) // We ran the moves and keep only the best ones, to reduce the search space
+void	getOnlyGoodMovesToSearch(Board &board, const PlayerID player, Move moves[Board::NBoardPositions], int &nMoves) // We ran the moves and keep only the best ones, to reduce the search space
 {
-	MoveScore	ranked[Board::BoardSize * Board::BoardSize];
+	MoveScore	ranked[Board::NBoardPositions];
 
 	for (int i = 0; i < nMoves; ++i) {
 		const RestoreMoveInfo	rmi = board.RMI_playStone(moves[i], player);
 
 		ranked[i].move = moves[i];
-		if (!board.done())
-			ranked[i].score = board.evaluate(player);
-		else if (board.getWinner() == toStone(player))   ranked[i].score = Inf;
-		else if (board.getWinner() == Stone::NONE)       ranked[i].score = 0;
-		else                                             ranked[i].score = -Inf;
+
+		if (!board.done())								ranked[i].score = board.evaluate(player);
+		else if (board.getWinner() == toStone(player))	ranked[i].score = Inf;
+		else if (board.getWinner() == Stone::NONE)		ranked[i].score = 0;
+		else											ranked[i].score = -Inf;
+	
 		board.RestoreMove(rmi);
 	}
 
@@ -158,7 +160,12 @@ void	getOnlyGoodMovesToSearch(Board &board, const PlayerID player, Move moves[],
 	std::partial_sort(ranked, ranked + keep, ranked + nMoves, [](const MoveScore &left, const MoveScore &right) { // Sort by score descending
 			return (left.score > right.score);
 	});
-	nMoves = keep;
+
+	// Only take the none losing moves
+	nMoves = std::count_if(ranked, ranked + keep, [](const MoveScore &ref) -> bool { return (ref.score >= 0); });
+	if (!nMoves)
+		nMoves = 1;
+
 	for (int i = 0; i < nMoves; ++i)
 		moves[i] = ranked[i].move;
 }
@@ -175,7 +182,7 @@ MoveScore	negamax(Board &board, const PlayerID player, const uint64_t depth, con
 	}
 
 	// Generate all legal moves for the player
-	Move		moves[Board::BoardSize * Board::BoardSize];
+	Move		moves[Board::NBoardPositions];
 	int			nMoves = board.generateMoves(player, moves);
 
 	// Tie
@@ -211,9 +218,11 @@ MoveScore	negamax(Board &board, const PlayerID player, const uint64_t depth, con
 		if (board.done()) {
 			const Stone				winner = board.getWinner();
 			const MoveScore::Score	winScore = ScoringWeights::Win - static_cast<MoveScore::Score>(movesSinceBeginning + 1);
+		
 			if (winner == Stone::NONE)				score = 0;
 			else if (winner == toStone(player))		score = winScore;
 			else									score = -winScore;
+		
 		} else {
 			score = -negamax(board, getOther(player), depth - 1, movesSinceBeginning + 1, -beta, -alpha).score; // Recursive call to negamax with the other player
 		}
@@ -239,3 +248,4 @@ Move	getBestMove(Board boardCpy, PlayerID player) {
 
 // TODO : optimise with a transposition table, to avoid re-evaluating the same board position multiple times.
 //...
+

@@ -294,7 +294,7 @@ Move Render::pixelToGrid(int x, int y) const
 
     if (gridX < 0 || gridX >= Board::BoardSize || gridY < 0
         || gridY >= Board::BoardSize)
-        return Move(static_cast<Board::size_t>(-1), static_cast<Board::size_t>(-1));
+        return Move::InvalidMove;
     return Move(static_cast<Board::size_t>(gridX), static_cast<Board::size_t>(gridY));
 }
 
@@ -303,7 +303,7 @@ Move Render::detectPlayerMove(Board &board, PlayerID player,
     uint16_t player1Captures, uint16_t player2Captures)
 {
     SDL_Event event;
-    _hoveredMove = Move(static_cast<Board::size_t>(-1), static_cast<Board::size_t>(-1));
+    _hoveredMove = Move::InvalidMove;
     _hoveredMoveLegal = false;
     _hoveredStone = toStone(player);
 
@@ -321,9 +321,7 @@ Move Render::detectPlayerMove(Board &board, PlayerID player,
                     continue;
 
                 _hoveredMove = move;
-                _hoveredMoveLegal = move.x != static_cast<Board::size_t>(-1)
-                    && move.y != static_cast<Board::size_t>(-1)
-                    && board.isMoveLegal(move, player);
+                _hoveredMoveLegal = (move != Move::InvalidMove) && board.isMoveLegal(move, player);
                 renderGame(board, lastPlayer, moveTime,
                     player1Captures, player2Captures);
             }

@@ -18,8 +18,10 @@ class Board
 		using	ssize_t	= BoardConfig::ssize_t;
 		using	size_t	= BoardConfig::size_t;
 
+		static inline constexpr size_t		BoardSize		= BoardConfig::BoardSize;
+		static inline constexpr uint64_t	NBoardPositions	= BoardConfig::NBoardPositions;
+	
 		static inline constexpr size_t	nCaptureToWin	= BoardConfig::nCaptureToWin;
-		static inline constexpr size_t	BoardSize		= BoardConfig::BoardSize;
 		static inline constexpr size_t	MinLenToWin		= BoardConfig::MinLenToWin;
 		static inline constexpr size_t	NearRange		= 2;
 
@@ -140,5 +142,5 @@ class Board
 
 		friend std::ostream &operator<<(std::ostream &os, const Board &board);
 
-		int generateMoves(const PlayerID player, Move out[]) const;
+		int generateMoves(const PlayerID player, Move out[NBoardPositions]) const;
 };

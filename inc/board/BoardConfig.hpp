@@ -8,4 +8,5 @@ namespace BoardConfig {
 	inline constexpr size_t nCaptureToWin	= 5u;
 	inline constexpr size_t MinLenToWin		= 5u;
 	inline constexpr size_t BoardSize		= 19u;
+	inline constexpr uint64_t NBoardPositions = BoardSize * BoardSize;
 }

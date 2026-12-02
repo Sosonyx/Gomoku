@@ -33,6 +33,7 @@ Stone	Game::_startGame() {
 
 		const auto moveEnd = std::chrono::steady_clock::now();
 		lastMoveTime = std::chrono::duration<double>(moveEnd - moveStart).count();
+		std::cout << std::format("{:10}", lastMoveTime) << std::endl;
 		lastPlayer = turn;
 
 		if (turn == PlayerID::P1)	turn = PlayerID::P2;
@@ -84,6 +85,12 @@ void	Game::_routine() {
 }
 
 void Game::_renderScore(Stone winner) {
+	if (winner == Stone::NONE)
+		std::cout << "Tie" << std::endl;
+	else if (winner == Stone::P1)
+		std::cout << "P1" << std::endl;
+	else
+		std::cout << "P2" << std::endl;
 	(void)winner;
 }
 
