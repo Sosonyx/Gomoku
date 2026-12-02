@@ -184,11 +184,15 @@ MoveScore	negamax(Board &board, const PlayerID player, const uint64_t depth, con
 
 	// Tie
 	if (nMoves == 0) {
-		best.score = 0;
+		// best.score = 0;
 		return (best);
 	}
+	if (nMoves == 1) {
+		best.move = moves[0];
+		return best;
+	}
 
-	if (depth == maxDepth) { // Only check for obvious win / lose at the first depth; maybe check at maxDepth - 1 too??
+	if (depth == 0) { // Only check for obvious win / lose at the first depth; maybe check at maxDepth - 1 too??
 		const Move	firstMove = moves[0];
 		Move		winMove;
 
@@ -221,8 +225,8 @@ MoveScore	negamax(Board &board, const PlayerID player, const uint64_t depth, con
 			else									score = -winScore;
 		
 		} else {
+			// Dinamicly change the maxDepth ?
 			score = -negamax(board, getOther(player), depth + 1, maxDepth, movesSinceBeginning + 1, -beta, -alpha).score; // Recursive call to negamax with the other player
-			// score = -negamax(board, getOther(player), depth + 1, maxDepth - (i > ( (3 * nMoves) / 4)), movesSinceBeginning + 1, -beta, -alpha).score; // Recursive call to negamax with the other player
 		}
 		board.RestoreMove(rmi);
 
@@ -241,7 +245,9 @@ MoveScore	negamax(Board &board, const PlayerID player, const uint64_t depth, con
 }	// namespace
 
 Move	getBestMove(Board boardCpy, PlayerID player) {
-	return (negamax(boardCpy, player, 0, MinMax::MaxDepth, 0, -MinMax::Inf, MinMax::Inf).move);
+	const MoveScore	bestMove = negamax(boardCpy, player, 0, MinMax::MaxDepth, 0, -MinMax::Inf, MinMax::Inf);
+	
+	return (bestMove.move);
 }
 
 // TODO : optimise with a transposition table, to avoid re-evaluating the same board position multiple times.
