@@ -219,24 +219,37 @@ void			Board::RestoreMove(const RestoreMoveInfo RMI)
 	}
 }
 
-void	Board::_updateInsideAnalyse(const Position pos) {
-	(void)pos;
-}
-
 uint16_t Board::getCapture(PlayerID player) const {
 	return (_nCapture[toInt(player)]);
 }
 
+// void	Board::_updateNear(const Position pos, const int delta) {
+// 	for (int i = -NearRange; i <= NearRange; ++i) {
+// 		for (int j = -NearRange; j <= NearRange; ++j) {
+// 			if (i == 0 && j == 0)
+// 				continue ;
+// 			const int	nx = pos.x + i;
+// 			const int	ny = pos.y + j;
+// 			if (nx < 0 || nx >= BoardSize || ny < 0 || ny >= BoardSize)
+// 				continue ;
+// 			_near[nx][ny] = static_cast<uint8_t>(_near[nx][ny] + delta);
+// 		}
+// 	}
+// }
+
 void	Board::_updateNear(const Position pos, const int delta) {
-	for (int i = -NearRange; i <= NearRange; ++i) {
-		for (int j = -NearRange; j <= NearRange; ++j) {
-			if (i == 0 && j == 0)
+	const size_t	xStart = (pos.x <= NearRange) ? 0 : pos.x - NearRange;
+	const size_t	xEnd = pos.x + NearRange >= BoardSize ? BoardSize - 1 : pos.x + NearRange;
+
+	const size_t	yStart = (pos.y <= NearRange) ? 0 : pos.y - NearRange;
+	const size_t	yEnd = pos.y + NearRange >= BoardSize ? BoardSize - 1 : pos.y + NearRange;
+
+	for (size_t x = xStart; x <= xEnd; ++x) {
+		for (size_t y = yStart; y <= yEnd; ++y) {
+			if (x == pos.x && y == pos.y)
 				continue ;
-			const int	nx = pos.x + i;
-			const int	ny = pos.y + j;
-			if (nx < 0 || nx >= BoardSize || ny < 0 || ny >= BoardSize)
-				continue ;
-			_near[nx][ny] = static_cast<uint8_t>(_near[nx][ny] + delta);
+			_near[x][y] = static_cast<uint8_t>(_near[x][y] + delta);
+
 		}
 	}
 }

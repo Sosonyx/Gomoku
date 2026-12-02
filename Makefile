@@ -17,7 +17,8 @@ D_BUILD = .build/
 OBJ =  	$(addprefix $(D_BUILD), $(SRC:.cpp=.o))
 
 CPP =  c++
-FLAGS = -Wall -Wextra -Werror -MMD -O3 -g -std=c++23
+FLAGS = -Wall -Wextra -Werror -std=c++23 -MMD
+OFLAGS =  -O3 -march=native
 INC = inc/
 SDL_LIBS = sdl2 SDL2_ttf SDL2_image
 IFLAGS =  $(addprefix -I, $(INC)) $(shell pkg-config --cflags $(SDL_LIBS))
@@ -30,11 +31,11 @@ MAKE += --no-print-directory
 all:	$(NAME)
 
 $(NAME):	 $(OBJ)
-	$(CPP) -o$@ $(OBJ) $(LIB_FLAGS)
+	$(CPP) $(OFLAGS) -o$@ $(OBJ) $(LIB_FLAGS)
 
 $(OBJ): $(D_BUILD)%.o:	$(D_SRC)%.cpp
 	@mkdir -p $(@D)
-	$(CPP) $(FLAGS) $(IFLAGS) -c $< -o $@
+	$(CPP) $(FLAGS) $(OFLAGS) $(IFLAGS) -c $< -o $@
 
 clean:
 	@$(RM) $(D_BUILD)

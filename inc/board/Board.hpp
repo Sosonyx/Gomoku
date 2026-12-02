@@ -21,7 +21,7 @@ class Board
 		static inline constexpr size_t	nCaptureToWin	= BoardConfig::nCaptureToWin;
 		static inline constexpr size_t	BoardSize		= BoardConfig::BoardSize;
 		static inline constexpr size_t	MinLenToWin		= BoardConfig::MinLenToWin;
-		static inline constexpr int		NearRange		= 2;
+		static inline constexpr size_t	NearRange		= 2;
 
 		template<typename T>
 		using BoardArr = T[BoardSize][BoardSize];
@@ -74,10 +74,6 @@ class Board
 			return (_setWinner(toStone(player)));
 		}
 
-		// TODO: Maybe have every single view in a member, update them so you dont have to ask
-		// Todo: Look at the type system and if it could help me
-		void	_updateInsideAnalyse(const Position pos);
-
 		// Updates stone count based on previous stone
 		// must be called to change _board, expects a valid position
 		inline void	_placeStoneAt(const Position pos, const Stone stone) {
@@ -88,13 +84,12 @@ class Board
 			_board[pos.x][pos.y] = stone;
 			if (stone != Stone::NONE)
 				++_nStone[toInt(toPlayer(stone))];
+			else
+				_updateNear(pos, -1);
 			if (oldStone != Stone::NONE)
 				--_nStone[toInt(toPlayer(oldStone))];
-			if (oldStone == Stone::NONE)		// vide -> pierre
+			else
 				_updateNear(pos, +1);
-			else if (stone == Stone::NONE)		// pierre -> vide
-				_updateNear(pos, -1);
-			_updateInsideAnalyse(pos);
 		}
 
 		inline void	_placeStoneAt(const size_t x, const size_t y, const Stone stone) {
