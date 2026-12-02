@@ -81,9 +81,6 @@
 
 namespace {
 
-	constexpr MoveScore::Score	Inf = ScoringWeights::Win;
-	constexpr int				MaxSearchMoves = 10;
-
 	enum class Obvious { None, Win, Forced, Lost }; // Forced is when we have to play a move to avoid losing next turn
 
 Obvious	checkObvious(Board &board, const PlayerID player, Move moves[], int &nMoves, Move &winMove)
@@ -149,34 +146,34 @@ void	getOnlyGoodMovesToSearch(Board &board, const PlayerID player, Move moves[Bo
 		ranked[i].move = moves[i];
 
 		if (!board.done())								ranked[i].score = board.evaluate(player);
-		else if (board.getWinner() == toStone(player))	ranked[i].score = Inf;
+		else if (board.getWinner() == toStone(player))	ranked[i].score = MinMax::Inf;
 		else if (board.getWinner() == Stone::NONE)		ranked[i].score = 0;
-		else											ranked[i].score = -Inf;
-	
+		else											ranked[i].score = -MinMax::Inf;
+
 		board.RestoreMove(rmi);
 	}
 
-	const int	keep = std::min(nMoves, MaxSearchMoves);
+	const int	keep = std::min(nMoves, MinMax::MaxSearchMoves);
 	std::partial_sort(ranked, ranked + keep, ranked + nMoves, [](const MoveScore &left, const MoveScore &right) { // Sort by score descending
 			return (left.score > right.score);
 	});
 
-	// Only take the none losing moves
+	// Only take the not losing moves
 	nMoves = std::count_if(ranked, ranked + keep, [](const MoveScore &ref) -> bool { return (ref.score >= 0); });
 	if (!nMoves)
-		nMoves = 1;
+		nMoves = keep;
 
 	for (int i = 0; i < nMoves; ++i)
 		moves[i] = ranked[i].move;
 }
 
-MoveScore	negamax(Board &board, const PlayerID player, const uint64_t depth, const uint64_t movesSinceBeginning,
+MoveScore	negamax(Board &board, const PlayerID player, const uint64_t depth, const uint64_t maxDepth, const uint64_t movesSinceBeginning,
 					MoveScore::Score alpha, const MoveScore::Score beta)
 {
 	MoveScore	best;
 
 	// If we are at the max depth, return the score of the board for the player
-	if (depth == 0) {
+	if (depth >= maxDepth) {
 		best.score = board.evaluate(player);
 		return (best);
 	}
@@ -198,11 +195,11 @@ MoveScore	negamax(Board &board, const PlayerID player, const uint64_t depth, con
 		switch (checkObvious(board, player, moves, nMoves, winMove)) {
 			case Obvious::Win:
 				best.move = winMove;
-				best.score = Inf - static_cast<MoveScore::Score>(movesSinceBeginning + 1);
+				best.score = MinMax::Inf - static_cast<MoveScore::Score>(movesSinceBeginning + 1);
 				return (best);
 			case Obvious::Lost:
 				best.move = firstMove;
-				best.score = -(Inf - static_cast<MoveScore::Score>(movesSinceBeginning + 2));
+				best.score = -(MinMax::Inf - static_cast<MoveScore::Score>(movesSinceBeginning + 2));
 				return (best);
 			default:
 				break ;
@@ -210,7 +207,7 @@ MoveScore	negamax(Board &board, const PlayerID player, const uint64_t depth, con
 	}
 
 	getOnlyGoodMovesToSearch(board, player, moves, nMoves);
-	best.score = -Inf;
+	best.score = -MinMax::Inf;
 	for (int i = 0; i < nMoves; ++i) {
 		const RestoreMoveInfo	rmi = board.RMI_playStone(moves[i], player); // We play each move and get the RestoreMoveInfo to restore the board later
 		MoveScore::Score		score;
@@ -224,7 +221,8 @@ MoveScore	negamax(Board &board, const PlayerID player, const uint64_t depth, con
 			else									score = -winScore;
 		
 		} else {
-			score = -negamax(board, getOther(player), depth - 1, movesSinceBeginning + 1, -beta, -alpha).score; // Recursive call to negamax with the other player
+			score = -negamax(board, getOther(player), depth + 1, maxDepth, movesSinceBeginning + 1, -beta, -alpha).score; // Recursive call to negamax with the other player
+			// score = -negamax(board, getOther(player), depth + 1, maxDepth - (i > ( (3 * nMoves) / 4)), movesSinceBeginning + 1, -beta, -alpha).score; // Recursive call to negamax with the other player
 		}
 		board.RestoreMove(rmi);
 
@@ -243,9 +241,8 @@ MoveScore	negamax(Board &board, const PlayerID player, const uint64_t depth, con
 }	// namespace
 
 Move	getBestMove(Board boardCpy, PlayerID player) {
-	return (negamax(boardCpy, player, maxDepth, 0, -Inf, Inf).move);
+	return (negamax(boardCpy, player, 0, MinMax::MaxDepth, 0, -MinMax::Inf, MinMax::Inf).move);
 }
 
 // TODO : optimise with a transposition table, to avoid re-evaluating the same board position multiple times.
 //...
-

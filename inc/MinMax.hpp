@@ -5,6 +5,7 @@
 #include "board/Move.hpp"
 #include "board/Board.hpp"
 #include "core/Enums.hpp"
+#include "analysis/ScoringWeights.hpp"
 
 struct MoveScore
 {
@@ -26,7 +27,12 @@ struct MoveScore
 	// Method to get imediate score ?
 };
 
-constexpr uint64_t maxDepth = 5;
+namespace MinMax {
+	constexpr uint64_t			MaxDepth = 5;
+	constexpr int				MaxSearchMoves = 10;
+
+	constexpr MoveScore::Score	Inf = ScoringWeights::Win;
+};
 
 Move	getBestMove(Board boardCpy, PlayerID player);
 
