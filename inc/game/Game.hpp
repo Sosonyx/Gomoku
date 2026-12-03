@@ -6,22 +6,11 @@
 #include <cstdint>
 
 #include "render/Render.hpp"
+
+#include "game/Settings.hpp"
+
 #include "board/Board.hpp"
 #include "core/Enums.hpp"
-
-enum	GameMode
-{
-	Normal,
-	Swap,
-	Swap2
-};
-
-struct Settings
-{
-	GameMode	gameMode 	= GameMode::Normal; 
-	bool		capture2 	= true;
-	bool		free3		= true;
-};
 
 class Game {
 	private:

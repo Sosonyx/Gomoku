@@ -263,3 +263,39 @@ int	Board::generateMoves(const PlayerID player, Move out[]) const {
 	}
 	return (count);
 }
+
+StaticVector<Move> &Board::generateAllMoves(StaticVector<Move> &allMoves) const {
+	allMoves.empty();
+	if (_nStone[0] + _nStone[1] == 0) {
+		allMoves.push(Move(BoardSize / 2, BoardSize / 2));
+	} else {
+		for (size_t x = 0; x < BoardSize; ++x) {
+			for (size_t y = 0; y < BoardSize; ++y) {
+				if (_board[x][y] != Stone::NONE || _near[x][y] == 0)
+					continue ;
+				allMoves.push(Move(x, y));
+			}
+		}
+	}
+	return (allMoves);
+}
+
+
+StaticVector<Move> &Board::generateMoves(const PlayerID player, StaticVector<Move> &moves) const {
+	moves.empty();
+	if (_nStone[0] + _nStone[1] == 0) {
+		moves.push(Move(BoardSize / 2, BoardSize / 2));
+	} else {
+		for (size_t x = 0; x < BoardSize; ++x) {
+			for (size_t y = 0; y < BoardSize; ++y) {
+				if (_board[x][y] != Stone::NONE || _near[x][y] == 0)
+					continue ;
+
+				const Move	move(x, y);
+				if (isMoveLegal(move, player))
+					moves.push(move);
+			}
+		}
+	}
+	return (moves);
+}

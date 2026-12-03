@@ -10,6 +10,7 @@ SRC =  	main.cpp  \
 		analysis/LineView.cpp	\
 		analysis/SideView.cpp	\
 		MinMax.cpp\
+		MinMax/MinMax.cpp\
 
 D_SRC = src/
 

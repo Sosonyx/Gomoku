@@ -188,6 +188,7 @@ MoveScore	negamax(Board &board, const PlayerID player, const uint64_t depth, con
 		return (best);
 	}
 	if (nMoves == 1) {
+		
 		best.move = moves[0];
 		return best;
 	}

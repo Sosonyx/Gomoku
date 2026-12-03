@@ -37,8 +37,7 @@ namespace
 
 Render::Render()
     : _renderer(nullptr), _window(nullptr), _texture(nullptr), _surface(nullptr),
-      _font(nullptr), _hoveredMove(static_cast<Board::size_t>(-1),
-          static_cast<Board::size_t>(-1)), _hoveredMoveLegal(false),
+      _font(nullptr), _hoveredMove(Move::InvalidMove), _hoveredMoveLegal(false),
       _hoveredStone(Stone::NONE)
 {}
 
@@ -317,24 +316,20 @@ Move Render::detectPlayerMove(Board &board, PlayerID player,
 
             if (event.type == SDL_MOUSEMOTION) {
                 Move move = pixelToGrid(event.motion.x, event.motion.y);
-                if (move.x == _hoveredMove.x && move.y == _hoveredMove.y)
+                if (move == _hoveredMove)
                     continue;
 
                 _hoveredMove = move;
                 _hoveredMoveLegal = (move != Move::InvalidMove) && board.isMoveLegal(move, player);
-                renderGame(board, lastPlayer, moveTime,
-                    player1Captures, player2Captures);
+                renderGame(board, lastPlayer, moveTime, player1Captures, player2Captures);
             }
 
-            if (event.type == SDL_MOUSEBUTTONDOWN
-                && event.button.button == SDL_BUTTON_LEFT) {
+            if (event.type == SDL_MOUSEBUTTONDOWN && event.button.button == SDL_BUTTON_LEFT) {
                 Move move = pixelToGrid(event.button.x, event.button.y);
-                if (move.x == _hoveredMove.x && move.y == _hoveredMove.y) {
+                if (move == _hoveredMove) {
                     if (_hoveredMoveLegal)
                         return move;
-                } else if (move.x != static_cast<Board::size_t>(-1)
-                    && move.y != static_cast<Board::size_t>(-1)
-                    && board.isMoveLegal(move, player)) {
+                } else if (move != Move::InvalidMove && board.isMoveLegal(move, player)) {
                     return move;
                 }
             }

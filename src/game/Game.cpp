@@ -1,6 +1,7 @@
 #include "game/Game.hpp"
 #include "analysis/LineView.hpp"
-#include "MinMax.hpp"
+#include "minmax/MinMax.hpp"
+// #include "MinMax.hpp"
 
 #include "board/RestoreMoveInfo.hpp"
 
@@ -20,12 +21,13 @@ Stone	Game::_startGame() {
 		Move move;
 		const auto moveStart = std::chrono::steady_clock::now();
 		if (_players[toInt(turn)] == PlayerType::AI) {
-			move = getBestMove(board, turn);
+			move = MinMax::getBestMove(board, turn);
+			// move = getBestMove(board, turn);
 		} else {
 			move = _render.detectPlayerMove(board, turn, lastPlayer, lastMoveTime,
 				board.getCapture(PlayerID::P1), board.getCapture(PlayerID::P2));
 		}
-		if (move.x == static_cast<Board::size_t>(-1) && move.y == static_cast<Board::size_t>(-1)) {
+		if (move == Move::InvalidMove) {
 			//handle invalid move if there is ones
 			continue; // temporary, just to test the loop
 		}

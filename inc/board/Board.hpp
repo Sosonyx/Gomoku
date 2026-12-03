@@ -8,9 +8,11 @@
 #include "board/BoardConfig.hpp"
 #include "board/Move.hpp"
 
-class RestoreMoveInfo;
+#include "minmax/StaticVector.hpp"
 
-struct Settings;
+#include "game/Settings.hpp"
+
+class RestoreMoveInfo;
 
 class Board
 {
@@ -42,7 +44,7 @@ class Board
 		Stone	_winner = Stone::NONE;
 		bool	_done = false;
 
-		const Settings	&_settings;
+		Settings	_settings = Settings();
 
 	private:
 
@@ -99,8 +101,9 @@ class Board
 		}
 
 	public:
+		Board(void) = default;
 		Board(const Settings &settings);
-		Board(const Board &oldBoard) = default;
+		Board(const Board &other) = default;
 
 		bool	hasLegalMove(const PlayerID player)	const;
 
@@ -135,7 +138,7 @@ class Board
 			if (_done == false)
 				throw (std::runtime_error("GetWinner call when Board is not done"));
 			return (_winner);
-			}
+		}
 
 		uint16_t getCapture(PlayerID player) const;
 		std::int64_t evaluate(PlayerID player) const;
@@ -143,4 +146,8 @@ class Board
 		friend std::ostream &operator<<(std::ostream &os, const Board &board);
 
 		int generateMoves(const PlayerID player, Move out[NBoardPositions]) const;
+
+
+		StaticVector<Move> &generateMoves(const PlayerID player, StaticVector<Move> &moves) const;
+		StaticVector<Move> &generateAllMoves(StaticVector<Move> &allMoves) const;
 };
