@@ -33,9 +33,9 @@ namespace MinMax {
 
 	constexpr MoveScore::Score	Inf = ScoringWeights::Win;
 
-	// Garde-fou en temps : au dela de TimeLimit la recherche en cours est abandonnee
+
 	constexpr std::chrono::milliseconds	TimeLimit{450};
-	constexpr uint64_t					CheckEvery = 16;  	// on ne lit l'horloge que tous les CheckEvery noeuds
+	constexpr uint64_t					CheckEvery = 16;
 };
 
 using Clock = std::chrono::steady_clock;
@@ -43,7 +43,7 @@ using Clock = std::chrono::steady_clock;
 struct SearchClock {
 	Clock::time_point	deadline;
 	uint64_t			nodes = 0;
-	bool				abortable = false;	// faux pour la profondeur 1 : on veut toujours un coup
+	bool				abortable = false;
 	bool				timeUp = false;
 };
 SearchClock	g_clock;
