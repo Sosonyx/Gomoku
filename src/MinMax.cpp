@@ -1,77 +1,3 @@
-// #include <vector>
-// #include <ranges>
-
-// #include "MinMax.hpp"
-// #include "board/RestoreMoveInfo.hpp"
-
-// // Only take good moves
-// //
-// std::vector<MoveScore>	getAllMoves(const Board &board, PlayerID player) {
-// 	std::vector<MoveScore>	allMoves;
-
-// 	if (board.empty())
-// 		allMoves.push_back(Position(Board::BoardSize / 2, Board::BoardSize / 2));
-// 	else {
-// 		for (Move move: Move::ViewAll()) {
-// 			if (!board.isMoveLegal(move, player))
-// 				continue;
-// 			allMoves.push_back(move);
-// 			// std::cout << move << std::endl;
-// 		}
-// 	}
-// 	if (allMoves.size() > 5)
-// 		allMoves.resize(5);
-// 	return (allMoves);
-// }
-
-// MoveScore::Score	getImmediateScore(Board &board, const Move move, PlayerID player) {
-// 	RestoreMoveInfo	RMI = board.RMI_playStone(move, player);
-	
-// 	MoveScore::Score score = 0;
-	
-// 	board.RestoreMove(RMI);
-// 	return (score);
-// }
-
-// MoveScore	getBestMoveScore(Board &board, PlayerID player, uint64_t depth)
-// {
-// 	std::vector<MoveScore>	moves(getAllMoves(board, player));	// get all Moves
-
-// 	// Goal is to store imediate (no recursive) win / lose / tie
-// 	for (auto &oneMove: moves) {
-// 		// std::cout << oneMove.move << std::endl;
-// 		oneMove.score = getImmediateScore(board, oneMove.move, player);
-
-// 		// If one of them is a win -> return it
-// 		// if (oneMove.isWin())
-// 		// 	return (oneMove);
-// 	}
-
-// 	// Remove the insta lose
-// 	//		Also remove bad scores ?	<- alpha beta prunning ??
-// 	//		Keep at least N MoveScore ?
-	
-// 	if (depth < maxDepth) {
-// 		for (auto &oneMove: moves) {
-// 			// If is done (tie win lose): continue;
-// 			// If move not usefull continue; // <- alpha beta prunning ??
-// 			RestoreMoveInfo	RMI = board.RMI_playStone(oneMove.move, player);
-
-// 			// Negate because its the other player score
-// 			oneMove.score -= getBestMoveScore(board, getOther(player), depth + 1).score;
-
-// 			board.RestoreMove(RMI);
-// 		}
-// 	}
-// 	// select best using std::algorithm and Score comparator member fnc
-// 	return (moves[0]);
-// }
-
-// Move	getBestMove(Board boardCpy, PlayerID player) {
-// 	return (getBestMoveScore(boardCpy, player, 0).move);
-// }
-
-
 #include "MinMax.hpp"
 #include "board/RestoreMoveInfo.hpp"
 #include "analysis/ScoringWeights.hpp"
@@ -101,7 +27,7 @@ namespace {
 };
 
 namespace MinMax {
-	constexpr uint64_t			MaxDepth = 5;
+	constexpr uint64_t			MaxDepth = 7;
 	constexpr int				MaxSearchMoves = 10;
 
 	constexpr MoveScore::Score	Inf = ScoringWeights::Win;
@@ -113,7 +39,7 @@ Obvious	checkObvious(Board &board, const PlayerID player, Move moves[], int &nMo
 {
 	const PlayerID	other = getOther(player);
 
-	// 1. un de mes coups gagne-t-il tout de suite ?
+	// 1 un de mes coups gagne t il tout de suite ?
 	for (int i = 0; i < nMoves; ++i) {
 		const RestoreMoveInfo	rmi = board.RMI_playStone(moves[i], player);
 		const bool				wins = board.done() && board.getWinner() == toStone(player);
@@ -203,16 +129,14 @@ MoveScore	negamax(Board &board, const PlayerID player, const uint64_t depth, con
 		best.score = board.evaluate(player);
 		return (best);
 	}
-
 	// Generate all legal moves for the player
 	Move		moves[Board::NBoardPositions];
 	int			nMoves = board.generateMoves(player, moves);
 
-	// Tie
 	if (nMoves == 0) {
-		// best.score = 0;
 		return (best);
 	}
+
 	if (nMoves == 1) {
 		
 		best.move = moves[0];
@@ -237,7 +161,9 @@ MoveScore	negamax(Board &board, const PlayerID player, const uint64_t depth, con
 		}
 	}
 
-	getOnlyGoodMovesToSearch(board, player, moves, nMoves);
+	if (depth + 1 < maxDepth)
+		getOnlyGoodMovesToSearch(board, player, moves, nMoves);
+
 	best.score = -MinMax::Inf;
 	for (int i = 0; i < nMoves; ++i) {
 		const RestoreMoveInfo	rmi = board.RMI_playStone(moves[i], player); // We play each move and get the RestoreMoveInfo to restore the board later
@@ -246,13 +172,13 @@ MoveScore	negamax(Board &board, const PlayerID player, const uint64_t depth, con
 		if (board.done()) {
 			const Stone				winner = board.getWinner();
 			const MoveScore::Score	winScore = ScoringWeights::Win - static_cast<MoveScore::Score>(movesSinceBeginning + 1);
-		
+
 			if (winner == Stone::NONE)				score = 0;
 			else if (winner == toStone(player))		score = winScore;
 			else									score = -winScore;
-		
+		} else if (depth + 1 == maxDepth) {
+			score = board.evaluate(player);
 		} else {
-			// Dinamicly change the maxDepth ?
 			score = -negamax(board, getOther(player), depth + 1, maxDepth, movesSinceBeginning + 1, -beta, -alpha).score; // Recursive call to negamax with the other player
 		}
 		board.RestoreMove(rmi);
@@ -278,5 +204,4 @@ Move	getBestMove(Board boardCpy, PlayerID player) {
 }
 
 // TODO : optimise with a transposition table, to avoid re-evaluating the same board position multiple times.
-//...
 

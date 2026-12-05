@@ -7,7 +7,5 @@
 #include "core/Enums.hpp"
 #include "analysis/ScoringWeights.hpp"
 
-
-
 Move	getBestMove(Board boardCpy, PlayerID player);
 
