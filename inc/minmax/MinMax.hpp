@@ -84,5 +84,5 @@ class MinMax
 
 	
 	public:
-		static Move	getBestMove(Board boardCpy, PlayerID player);
+		static Move	getBestMove(Board boardCpy, PlayerID player, DepthType maxDepth = MaxDepth);
 };

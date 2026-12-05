@@ -7,7 +7,10 @@
 #include "minmax/MinMax.hpp"
 #include "MinMax.hpp"
 
-// #define TEST
+
+#define GREEN "\033[32m"
+#define RED "\033[31m"
+#define RESET "\033[0m"
 
 #ifdef TEST
 
@@ -22,8 +25,8 @@ Stone	startGame(void) {
 
 		const auto moveStart = std::chrono::steady_clock::now();
 
-		if (turn == PlayerID::P2)	move = MinMax::getBestMove(board, turn);
-		else						move = getBestMove(board, turn);
+		if (turn == PlayerID::P2)	move = getBestMove(board, turn, 8);
+		else						move = getBestMove(board, turn, 8);
 
 		if (move == Move::InvalidMove) {
 			//handle invalid move if there is ones
@@ -33,8 +36,12 @@ Stone	startGame(void) {
 
 		const auto moveEnd = std::chrono::steady_clock::now();
 		lastMoveTime = std::chrono::duration<double>(moveEnd - moveStart).count();
-		std::cout << std::format("{} {:10}", turn == PlayerID::P1 ? "P1" : "P2", lastMoveTime) << std::endl;
-
+		if (lastMoveTime > 0.5) {
+			std::cout << RED << lastMoveTime << RESET << std::endl;
+		} else {
+			std::cout << GREEN << lastMoveTime << RESET << std::endl;
+		}
+		// std::cout << board << std::endl;
 		if (turn == PlayerID::P1)	turn = PlayerID::P2;
 		else						turn = PlayerID::P1;
 	}

@@ -77,7 +77,7 @@ Score	alignmentsScore(const Board::BoardArr<Stone> &grid, const Stone me) {
 }
 
 }	// namespace
-
+// Score is ALIGNMENTS_SCORE + CAPTURE_SCORE - ALIGNMENTS_SCORE_OTHER - CAPTURE_SCORE_OTHER
 std::int64_t	Board::evaluate(const PlayerID player) const {
 	const PlayerID	other = getOther(player);
 	const size_t	maxCapture = nCaptureToWin;

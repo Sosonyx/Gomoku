@@ -198,7 +198,7 @@ void Render::renderStones(Board &board)
     }
 }
 
-void Render::renderText(const char *text, int x, int y, int size, bool light)
+void Render::renderText(const char *text, int x, int y, int size, SDL_Color color)
 {
     if (!this->_font)
         return;
@@ -207,9 +207,6 @@ void Render::renderText(const char *text, int x, int y, int size, bool light)
         return;
     }
 
-    SDL_Color color = light
-        ? SDL_Color{255, 255, 255, 255}
-        : SDL_Color{70, 45, 25, 255};
     SDL_Surface *surface = TTF_RenderText_Blended(this->_font, text, color);
     if (!surface) {
         std::cerr << "Text could not be rendered - TTF_Error: " << TTF_GetError() << std::endl;
@@ -234,7 +231,7 @@ void Render::renderText(const char *text, int x, int y, int size, bool light)
     SDL_FreeSurface(surface);
 }
 
-void Render::renderMenu(PlayerType player1, PlayerType player2)
+void Render::renderMenu(PlayerType player1, PlayerType player2, AIDifficulty difficulty)
 {
     if (!this->_renderer) {
         std::cerr << "Renderer not initialized" << std::endl;
@@ -244,9 +241,10 @@ void Render::renderMenu(PlayerType player1, PlayerType player2)
     SDL_SetRenderDrawColor(this->_renderer, 102, 51, 0, 255);
     SDL_RenderClear(this->_renderer);
 
-    renderText("GOMOKU", 700, 110, 72, true);
-    renderText("GAME", 350, 220, 32, true);
-    renderText("SETTINGS", 1050, 220, 32, true);
+    const SDL_Color lightText{255, 255, 255, 255};
+    renderText("GOMOKU", 700, 110, 72, lightText);
+    renderText("GAME", 350, 220, 32, lightText);
+    renderText("SETTINGS", 1050, 220, 32, lightText);
 
     roundedBoxRGBA(this->_renderer, 150, 280, 550, 400, 20,
         225, 205, 180, 255);
@@ -263,6 +261,23 @@ void Render::renderMenu(PlayerType player1, PlayerType player2)
     renderText(player1 == PlayerType::AI ? "AI" : "HUMAN", 1150, 390, 36);
     renderText("PLAYER 2", 930, 530, 30);
     renderText(player2 == PlayerType::AI ? "AI" : "HUMAN", 1150, 590, 36);
+
+    roundedBoxRGBA(this->_renderer, 760, 680, 1360, 890, 20,
+        76, 45, 24, 255);
+    renderText("AI DIFFICULTY", 1060, 720, 30, lightText);
+
+    const AIDifficulty difficulties[] = {
+        AIDifficulty::Easy, AIDifficulty::Medium, AIDifficulty::Hard
+    };
+    const char *difficultyNames[] = {"EASY", "MEDIUM", "HARD"};
+    for (int i = 0; i < 3; ++i) {
+        const int left = 790 + i * 180;
+        const bool selected = difficulty == difficulties[i];
+        roundedBoxRGBA(this->_renderer, left, 755, left + 160, 835, 12,
+            selected ? 194 : 225, selected ? 137 : 205,
+            selected ? 75 : 180, 255);
+        renderText(difficultyNames[i], left + 80, 795, 24);
+    }
 
     SDL_RenderPresent(this->_renderer);
 }
@@ -282,6 +297,16 @@ bool Render::isPlayerButton(PlayerID player, int x, int y) const
     if (player == PlayerID::P1)
         return (x >= 800 && x <= 1300 && y >= 280 && y <= 440);
     return (x >= 800 && x <= 1300 && y >= 480 && y <= 640);
+}
+
+bool Render::isDifficultyButton(AIDifficulty difficulty, int x, int y) const
+{
+    int left = 790;
+    if (difficulty == AIDifficulty::Medium)
+        left += 180;
+    else if (difficulty == AIDifficulty::Hard)
+        left += 360;
+    return (x >= left && x <= left + 160 && y >= 755 && y <= 835);
 }
 
 Move Render::pixelToGrid(int x, int y) const
@@ -353,26 +378,40 @@ void Render::renderGame(Board &board, PlayerID player, double moveTime,
     if (_hoveredMoveLegal)
         renderStone(_hoveredMove.x, _hoveredMove.y, _hoveredStone, true);
 
-    roundedBoxRGBA(this->_renderer, 1050, 700, 1350, 860, 20,
+    roundedBoxRGBA(this->_renderer, 1050, 700, 1350, 900, 20,
         225, 205, 180, 255);
-    renderText("LAST MOVE", 1200, 745, 26);
+    renderText("LAST MOVE", 1200, 720, 24);
+
+    char turnText[32];
+    std::snprintf(turnText, sizeof(turnText), "TURNS: %llu",
+        static_cast<unsigned long long>(board.getTurnCount()));
+    renderText(turnText, 1200, 755, 24);
 
     char playerText[32];
     std::snprintf(playerText, sizeof(playerText), "PLAYER %d",
         toInt(player) + 1);
-    renderText(playerText, 1200, 790, 26);
+    renderText(playerText, 1200, 800, 26);
 
     char timeText[32];
     std::snprintf(timeText, sizeof(timeText), "%.2f s", moveTime);
-    renderText(timeText, 1200, 830, 34);
+    const SDL_Color timeColor = moveTime < 0.5
+        ? SDL_Color{0, 128, 0, 255}
+        : SDL_Color{200, 0, 0, 255};
+    renderText(timeText, 1200, 850, 34, timeColor);
 
     roundedBoxRGBA(this->_renderer, 1050, 520, 1350, 680, 20,
         205, 185, 155, 255);
-    char capturesText[64];
-    std::snprintf(capturesText, sizeof(capturesText), "P1: %u   P2: %u",
-        player1Captures, player2Captures);
     renderText("CAPTURES", 1200, 565, 26);
-    renderText(capturesText, 1200, 625, 30);
+    filledCircleRGBA(this->_renderer, 1095, 625, 16, 235, 232, 220, 255);
+    filledCircleRGBA(this->_renderer, 1235, 625, 16, 12, 12, 14, 255);
+    char player1CapturesText[8];
+    char player2CapturesText[8];
+    std::snprintf(player1CapturesText, sizeof(player1CapturesText), "%u",
+        player1Captures);
+    std::snprintf(player2CapturesText, sizeof(player2CapturesText), "%u",
+        player2Captures);
+    renderText(player1CapturesText, 1140, 625, 30);
+    renderText(player2CapturesText, 1280, 625, 30);
 
     SDL_RenderPresent(this->_renderer);
 }

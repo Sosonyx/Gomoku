@@ -1,7 +1,6 @@
 #include "game/Game.hpp"
 #include "analysis/LineView.hpp"
-#include "minmax/MinMax.hpp"
-// #include "MinMax.hpp"
+#include "MinMax.hpp"
 
 #include "board/RestoreMoveInfo.hpp"
 
@@ -21,8 +20,7 @@ Stone	Game::_startGame() {
 		Move move;
 		const auto moveStart = std::chrono::steady_clock::now();
 		if (_players[toInt(turn)] == PlayerType::AI) {
-			move = MinMax::getBestMove(board, turn);
-			// move = getBestMove(board, turn);
+			move = getBestMove(board, turn, static_cast<uint64_t>(_settings.aiDifficulty));
 		} else {
 			move = _render.detectPlayerMove(board, turn, lastPlayer, lastMoveTime,
 				board.getCapture(PlayerID::P1), board.getCapture(PlayerID::P2));
@@ -35,7 +33,7 @@ Stone	Game::_startGame() {
 
 		const auto moveEnd = std::chrono::steady_clock::now();
 		lastMoveTime = std::chrono::duration<double>(moveEnd - moveStart).count();
-		std::cout << std::format("{:10}", lastMoveTime) << std::endl;
+		// std::cout << std::format("{:10}", lastMoveTime) << std::endl;
 		lastPlayer = turn;
 
 		if (turn == PlayerID::P1)	turn = PlayerID::P2;
@@ -52,7 +50,7 @@ bool	Game::_menu() {
 	SDL_Event	event;
 
 	while (true) {
-		_render.renderMenu(_players[0], _players[1]);
+		_render.renderMenu(_players[0], _players[1], _settings.aiDifficulty);
 		while (SDL_PollEvent(&event)) {
 			if (event.type == SDL_QUIT)
 				return (true);
@@ -66,6 +64,12 @@ bool	Game::_menu() {
 					_players[0] = _players[0] == PlayerType::AI ? PlayerType::HUMAN : PlayerType::AI;
 				else if (_render.isPlayerButton(PlayerID::P2, event.button.x, event.button.y))
 					_players[1] = _players[1] == PlayerType::AI	? PlayerType::HUMAN : PlayerType::AI;
+				else if (_render.isDifficultyButton(AIDifficulty::Easy, event.button.x, event.button.y))
+					_settings.aiDifficulty = AIDifficulty::Easy;
+				else if (_render.isDifficultyButton(AIDifficulty::Medium, event.button.x, event.button.y))
+					_settings.aiDifficulty = AIDifficulty::Medium;
+				else if (_render.isDifficultyButton(AIDifficulty::Hard, event.button.x, event.button.y))
+					_settings.aiDifficulty = AIDifficulty::Hard;
 			}
 			if (event.type == SDL_KEYDOWN && event.key.keysym.sym == SDLK_ESCAPE)
 				return (true);
