@@ -378,21 +378,26 @@ void Render::renderGame(Board &board, PlayerID player, double moveTime,
     if (_hoveredMoveLegal)
         renderStone(_hoveredMove.x, _hoveredMove.y, _hoveredStone, true);
 
-    roundedBoxRGBA(this->_renderer, 1050, 700, 1350, 860, 20,
+    roundedBoxRGBA(this->_renderer, 1050, 700, 1350, 900, 20,
         225, 205, 180, 255);
-    renderText("LAST MOVE", 1200, 745, 26);
+    renderText("LAST MOVE", 1200, 720, 24);
+
+    char turnText[32];
+    std::snprintf(turnText, sizeof(turnText), "TURNS: %llu",
+        static_cast<unsigned long long>(board.getTurnCount()));
+    renderText(turnText, 1200, 755, 24);
 
     char playerText[32];
     std::snprintf(playerText, sizeof(playerText), "PLAYER %d",
         toInt(player) + 1);
-    renderText(playerText, 1200, 790, 26);
+    renderText(playerText, 1200, 800, 26);
 
     char timeText[32];
     std::snprintf(timeText, sizeof(timeText), "%.2f s", moveTime);
     const SDL_Color timeColor = moveTime < 0.5
         ? SDL_Color{0, 128, 0, 255}
         : SDL_Color{200, 0, 0, 255};
-    renderText(timeText, 1200, 830, 34, timeColor);
+    renderText(timeText, 1200, 850, 34, timeColor);
 
     roundedBoxRGBA(this->_renderer, 1050, 520, 1350, 680, 20,
         205, 185, 155, 255);
