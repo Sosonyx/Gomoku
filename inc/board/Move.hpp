@@ -5,6 +5,7 @@
 #include <iostream>
 
 #include "board/BoardConfig.hpp"
+#include "analysis/Direction.hpp"
 
 struct Move
 {
@@ -32,3 +33,9 @@ struct Move
 };
 
 using Position = Move;
+
+inline constexpr Position	operator+(const Position &pos, const StepDir &stepdDir) {
+	return (Position(static_cast<Move::size_t>(static_cast<int>(pos.x) + static_cast<int>(stepdDir.x)),
+		static_cast<Move::size_t>(static_cast<int>(pos.y) + static_cast<int>(stepdDir.y))));
+}
+

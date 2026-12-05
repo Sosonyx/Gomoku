@@ -201,8 +201,8 @@ void			Board::RestoreMove(const RestoreMoveInfo RMI)
 		const Stone		stoneOther = getOther(stoneMove);
 
 		for (auto i = 0; i < LineView::nDirection; ++i) {
-			const LineView::Direction	dir = static_cast<LineView::Direction>(i);
-			const StepDir	stepDir = LineView::getStepDir(dir);
+			const StepDir::Direction	dir = static_cast<LineView::Direction>(i);
+			const StepDir	stepDir	= StepDir::DirectionVectors(dir);
 
 			if (RMI.captured(dir, LineView::DirSign::POSITIVE)) {
 				_placeStoneAt(move.x + stepDir.x, move.y + stepDir.y, stoneOther);			

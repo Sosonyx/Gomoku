@@ -7,7 +7,7 @@
 #include "minmax/MinMax.hpp"
 #include "MinMax.hpp"
 
-#define TEST
+// #define TEST
 
 #ifdef TEST
 
@@ -54,8 +54,11 @@ int	main(void)
 
 #else
 
+
 int	main(void)
 {
+
+
 	return (Game::playGame());
 }
 #endif
