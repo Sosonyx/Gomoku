@@ -197,8 +197,8 @@ MoveScore	negamax(Board &board, const PlayerID player, const uint64_t depth, con
 
 }	// namespace
 
-Move	getBestMove(Board boardCpy, PlayerID player) {
-	const MoveScore	bestMove = negamax(boardCpy, player, 0, MinMax::MaxDepth, 0, -MinMax::Inf, MinMax::Inf);
+Move	getBestMove(Board boardCpy, PlayerID player, uint64_t maxDepth) {
+	const MoveScore	bestMove = negamax(boardCpy, player, 0, maxDepth, 0, -MinMax::Inf, MinMax::Inf);
 	
 	return (bestMove.move);
 }
