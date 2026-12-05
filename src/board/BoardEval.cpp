@@ -29,19 +29,23 @@ int	freeSpace(const Board::BoardArr<Stone> &grid, int x, int y, const Step s, co
 	return (n);
 }
 
-Score	groupScore(const int len, const int openEnds) {
+Score	groupScore(const int len, const int openEnds, const bool hasMove) {
 	const bool	open = (openEnds == 2);
+	Score		base;
 
 	switch (len) {
-		case 1:		return (open ? ScoringWeights::Free1 : ScoringWeights::HalfBlocked1);
-		case 2:		return (open ? ScoringWeights::Free2 : ScoringWeights::HalfBlocked2);
-		case 3:		return (open ? ScoringWeights::Free3 : ScoringWeights::HalfBlocked3);
-		case 4:		return (open ? ScoringWeights::Free4 : ScoringWeights::HalfBlocked4);
+		case 1:		base = (open ? ScoringWeights::Free1 : ScoringWeights::HalfBlocked1); break ;
+		case 2:		base = (open ? ScoringWeights::Free2 : ScoringWeights::HalfBlocked2); break ;
+		case 3:		base = (open ? ScoringWeights::Free3 : ScoringWeights::HalfBlocked3); break ;
+		case 4:		base = (open ? ScoringWeights::Free4 : ScoringWeights::HalfBlocked4); break ;
 		default:	return (ScoringWeights::Win);	// 5 ou plus
 	}
+	if (!hasMove)
+		return (base);
+	return (base * (open ? ScoringWeights::TraitOpen[len] : ScoringWeights::TraitHalf[len]));	// bonus du trait
 }
 
-Score	alignmentsScore(const Board::BoardArr<Stone> &grid, const Stone me) {
+Score	alignmentsScore(const Board::BoardArr<Stone> &grid, const Stone me, const bool hasMove) {
 	Score	total = 0;
 
 	for (int x = 0; x < Size; ++x) {
@@ -69,7 +73,7 @@ Score	alignmentsScore(const Board::BoardArr<Stone> &grid, const Stone me) {
 
 				if (before + after < need)
 					continue ;
-				total += groupScore(len, (before > 0) + (after > 0));
+				total += groupScore(len, (before > 0) + (after > 0), hasMove);
 			}
 		}
 	}
@@ -78,11 +82,13 @@ Score	alignmentsScore(const Board::BoardArr<Stone> &grid, const Stone me) {
 
 }	// namespace
 // Score is ALIGNMENTS_SCORE + CAPTURE_SCORE - ALIGNMENTS_SCORE_OTHER - CAPTURE_SCORE_OTHER
+// `player` est le joueur QUI A LE TRAIT (c'est a lui de jouer) : ses alignements recoivent le facteur du trait.
+// Attention : apres que X vient de jouer, le trait est a l'adversaire -> utiliser -evaluate(getOther(X)).
 std::int64_t	Board::evaluate(const PlayerID player) const {
 	const PlayerID	other = getOther(player);
 	const size_t	maxCapture = nCaptureToWin;
 
-	Score	total = alignmentsScore(_board, toStone(player)) - alignmentsScore(_board, toStone(other));
+	Score	total = alignmentsScore(_board, toStone(player), true) - alignmentsScore(_board, toStone(other), false);
 
 	total += ScoringWeights::CaptureScore[std::min<size_t>(_nCapture[toInt(player)], maxCapture)];
 	total -= ScoringWeights::CaptureScore[std::min<size_t>(_nCapture[toInt(other)], maxCapture)];
