@@ -205,7 +205,7 @@ Move	MinMax::getBestMove(Board boardCpy, PlayerID player) {
 	MinMax	depth0(boardCpy, player);
 
 	const MoveScore	bestMove = depth0.negamax();
-	std::cout << std::format("Searched {} moves", depth0._searchedMove) << std::endl;
+	// std::cout << std::format("Searched {} moves", depth0._searchedMove) << std::endl;
 	
 	return (bestMove.move);
 }

@@ -27,8 +27,8 @@ namespace {
 };
 
 namespace MinMax {
-	constexpr uint64_t			MaxDepth = 7;
-	constexpr int				MaxSearchMoves = 10;
+	constexpr uint64_t			MaxDepth = 8;
+	constexpr int 				MaxSearchMoves[] = {10, 8, 6, 5, 4, 3};
 
 	constexpr MoveScore::Score	Inf = ScoringWeights::Win;
 };
@@ -88,7 +88,7 @@ Obvious	checkObvious(Board &board, const PlayerID player, Move moves[], int &nMo
 	return (nKept == 0 ? Obvious::Lost : Obvious::Forced);
 }
 
-void	getOnlyGoodMovesToSearch(Board &board, const PlayerID player, Move moves[Board::NBoardPositions], int &nMoves) // We ran the moves and keep only the best ones, to reduce the search space
+void	getOnlyGoodMovesToSearch(Board &board, const PlayerID player, Move moves[Board::NBoardPositions], int &nMoves, int keepMax) // We ran the moves and keep only the best ones, to reduce the search space
 {
 	MoveScore	ranked[Board::NBoardPositions];
 
@@ -105,7 +105,7 @@ void	getOnlyGoodMovesToSearch(Board &board, const PlayerID player, Move moves[Bo
 		board.RestoreMove(rmi);
 	}
 
-	const int	keep = std::min(nMoves, MinMax::MaxSearchMoves);
+	const int	keep = std::min(nMoves, keepMax);	
 	std::partial_sort(ranked, ranked + keep, ranked + nMoves, [](const MoveScore &left, const MoveScore &right) { // Sort by score descending
 			return (left.score > right.score);
 	});
@@ -162,7 +162,7 @@ MoveScore	negamax(Board &board, const PlayerID player, const uint64_t depth, con
 	}
 
 	if (depth + 1 < maxDepth)
-		getOnlyGoodMovesToSearch(board, player, moves, nMoves);
+		getOnlyGoodMovesToSearch(board, player, moves, nMoves, MinMax::MaxSearchMoves[std::min(depth, std::size(MinMax::MaxSearchMoves) - 1)]);
 
 	best.score = -MinMax::Inf;
 	for (int i = 0; i < nMoves; ++i) {
@@ -179,7 +179,7 @@ MoveScore	negamax(Board &board, const PlayerID player, const uint64_t depth, con
 		} else if (depth + 1 == maxDepth) {
 			score = board.evaluate(player);
 		} else {
-			score = -negamax(board, getOther(player), depth + 1, maxDepth, movesSinceBeginning + 1, -beta, -alpha).score; // Recursive call to negamax with the other player
+			score = -negamax(board, getOther(player), depth + 1, maxDepth, movesSinceBeginning + 1, -beta, -alpha).score; // Recursive call to negamax with the other player, alpha and beta are negated and swapped
 		}
 		board.RestoreMove(rmi);
 
