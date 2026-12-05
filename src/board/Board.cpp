@@ -89,32 +89,111 @@ bool	Board::_checkWinner(const Position pos, const PlayerID player) {
 	return (_done);
 }
 
+// void	Board::_capture2(const Position pos, const PlayerID player, RestoreMoveInfo *pRMI) {
+// 	if (!_settings.capture2)	return ;
+	
+// 	for (auto i = 0; i < LineView::nDirection; ++i) {
+// 		const LineView::Direction	dir = static_cast<LineView::Direction>(i);
+// 		const LineView	LV(*this, dir, pos);
+	
+// 		auto nView = LV.getViewNegative();
+// 		auto pView = LV.getViewPositive();
+
+// 		if (nView.makesCapture2(player)) {
+// 			const StepDir	stepDirN = -LV.getStepDir();
+
+// 			++_nCapture[toInt(player)];
+// 			_placeStoneAt(pos.x + stepDirN.x, pos.y + stepDirN.y, Stone::NONE);			
+// 			_placeStoneAt(pos.x + 2 * stepDirN.x, pos.y + 2 * stepDirN.y, Stone::NONE);
+// 			if (pRMI != nullptr)	pRMI->addCapture(dir, LineView::DirectionSign::NEGATIVE);
+// 		}
+// 		if (pView.makesCapture2(player)) {
+// 			const StepDir	stepDirP = LV.getStepDir();
+			
+// 			++_nCapture[toInt(player)];
+// 			_placeStoneAt(pos.x + stepDirP.x, pos.y + stepDirP.y, Stone::NONE);			
+// 			_placeStoneAt(pos.x + 2 * stepDirP.x, pos.y + 2 * stepDirP.y, Stone::NONE);			
+// 			if (pRMI != nullptr)	pRMI->addCapture(dir, LineView::DirectionSign::POSITIVE);
+// 		}
+// 	}
+// }
+
 void	Board::_capture2(const Position pos, const PlayerID player, RestoreMoveInfo *pRMI) {
 	if (!_settings.capture2)	return ;
 	
-	for (auto i = 0; i < LineView::nDirection; ++i) {
-		const LineView::Direction	dir = static_cast<LineView::Direction>(i);
-		const LineView	LV(*this, dir, pos);
+	if (_bView_Horizontal.makesCapture2(StepDir::POSITIVE, pos)) {
+		constexpr const StepDir	&stepDir = _bView_Horizontal.DirectionVector;
 	
-		auto nView = LV.getViewNegative();
-		auto pView = LV.getViewPositive();
+		++_nCapture[toInt(player)];
+		_placeStoneAt(pos + stepDir, Stone::NONE);			
+		_placeStoneAt(pos + stepDir * 2, Stone::NONE);			
+		if (pRMI != nullptr)
+			pRMI->addCapture(_bView_Horizontal.BVDirection, StepDir::POSITIVE);
+	}
+	if (_bView_Horizontal.makesCapture2(StepDir::NEGATIVE, pos)) {
+		constexpr const StepDir	&stepDir = _bView_Horizontal.DirectionVector;
+	
+		++_nCapture[toInt(player)];
+		_placeStoneAt(pos + -stepDir, Stone::NONE);			
+		_placeStoneAt(pos + -stepDir * 2, Stone::NONE);			
+		if (pRMI != nullptr)
+			pRMI->addCapture(_bView_Horizontal.BVDirection, StepDir::NEGATIVE);
+	}
 
-		if (nView.makesCapture2(player)) {
-			const StepDir	stepDirN = -LV.getStepDir();
+	if (_bView_Vertical.makesCapture2(StepDir::POSITIVE, pos)) {
+		constexpr const StepDir	&stepDir = _bView_Vertical.DirectionVector;
+	
+		++_nCapture[toInt(player)];
+		_placeStoneAt(pos + stepDir, Stone::NONE);			
+		_placeStoneAt(pos + stepDir * 2, Stone::NONE);			
+		if (pRMI != nullptr)
+			pRMI->addCapture(_bView_Vertical.BVDirection, StepDir::POSITIVE);
+	}
+	if (_bView_Vertical.makesCapture2(StepDir::NEGATIVE, pos)) {
+		constexpr const StepDir	&stepDir = _bView_Vertical.DirectionVector;
+	
+		++_nCapture[toInt(player)];
+		_placeStoneAt(pos + -stepDir, Stone::NONE);			
+		_placeStoneAt(pos + -stepDir * 2, Stone::NONE);			
+		if (pRMI != nullptr)
+			pRMI->addCapture(_bView_Vertical.BVDirection, StepDir::NEGATIVE);
+	}
 
-			++_nCapture[toInt(player)];
-			_placeStoneAt(pos.x + stepDirN.x, pos.y + stepDirN.y, Stone::NONE);			
-			_placeStoneAt(pos.x + 2 * stepDirN.x, pos.y + 2 * stepDirN.y, Stone::NONE);
-			if (pRMI != nullptr)	pRMI->addCapture(dir, LineView::DirectionSign::NEGATIVE);
-		}
-		if (pView.makesCapture2(player)) {
-			const StepDir	stepDirP = LV.getStepDir();
-			
-			++_nCapture[toInt(player)];
-			_placeStoneAt(pos.x + stepDirP.x, pos.y + stepDirP.y, Stone::NONE);			
-			_placeStoneAt(pos.x + 2 * stepDirP.x, pos.y + 2 * stepDirP.y, Stone::NONE);			
-			if (pRMI != nullptr)	pRMI->addCapture(dir, LineView::DirectionSign::POSITIVE);
-		}
+	if (_bView_MinusDiag.makesCapture2(StepDir::POSITIVE, pos)) {
+		constexpr const StepDir	&stepDir = _bView_MinusDiag.DirectionVector;
+	
+		++_nCapture[toInt(player)];
+		_placeStoneAt(pos + stepDir, Stone::NONE);			
+		_placeStoneAt(pos + stepDir * 2, Stone::NONE);			
+		if (pRMI != nullptr)
+			pRMI->addCapture(_bView_MinusDiag.BVDirection, StepDir::POSITIVE);
+	}
+	if (_bView_MinusDiag.makesCapture2(StepDir::NEGATIVE, pos)) {
+		constexpr const StepDir	&stepDir = _bView_MinusDiag.DirectionVector;
+	
+		++_nCapture[toInt(player)];
+		_placeStoneAt(pos + -stepDir, Stone::NONE);			
+		_placeStoneAt(pos + -stepDir * 2, Stone::NONE);			
+		if (pRMI != nullptr)
+			pRMI->addCapture(_bView_MinusDiag.BVDirection, StepDir::NEGATIVE);
+	}
+	if (_bView_PlusDiag.makesCapture2(StepDir::POSITIVE, pos)) {
+		constexpr const StepDir	&stepDir = _bView_PlusDiag.DirectionVector;
+	
+		++_nCapture[toInt(player)];
+		_placeStoneAt(pos + stepDir, Stone::NONE);			
+		_placeStoneAt(pos + stepDir * 2, Stone::NONE);			
+		if (pRMI != nullptr)
+			pRMI->addCapture(_bView_PlusDiag.BVDirection, StepDir::POSITIVE);
+	}
+	if (_bView_PlusDiag.makesCapture2(StepDir::NEGATIVE, pos)) {
+		constexpr const StepDir	&stepDir = _bView_PlusDiag.DirectionVector;
+	
+		++_nCapture[toInt(player)];
+		_placeStoneAt(pos + -stepDir, Stone::NONE);			
+		_placeStoneAt(pos + -stepDir * 2, Stone::NONE);			
+		if (pRMI != nullptr)
+			pRMI->addCapture(_bView_PlusDiag.BVDirection, StepDir::NEGATIVE);
 	}
 }
 

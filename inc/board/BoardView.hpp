@@ -1,26 +1,34 @@
 #pragma once
 
-#include "analysis/LineView.hpp"
-#include "board/Board.hpp"
+// #include "analysis/LineView.hpp"
+#include "analysis/Direction.hpp"
+#include "board/BoardConfig.hpp"
 #include "board/Move.hpp"
 
 struct StoneAligment {
-	using size_t = Board::size_t;
+	using size_t = BoardConfig::size_t;
 
 	Stone	stone = Stone::NONE;
 	size_t	len = 1;
+
+	bool	operator!=(const StoneAligment &) const = default;
+	bool	operator==(const StoneAligment &) const = default;
 };
 
 template <StepDir::Direction Dir>
 class BoardView {
 	public:
-		using 	ssize_t = Board::ssize_t;
-		using 	size_t = Board::size_t;
-		using 	Direction = LineView::Direction;
+		using 	ssize_t = BoardConfig::ssize_t;
+		using 	size_t = BoardConfig::size_t;
+		
+		using 	Direction = StepDir::Direction;
+		using	DirectionSign = StepDir::DirectionSign;
+		using	DirSign = StepDir::DirectionSign;
 
 		static constexpr StepDir	DirectionVector = StepDir::DirectionVectors(Dir);
+		static constexpr size_t		BoardViewSize = BoardConfig::BoardSize + 2;
 
-		static constexpr size_t	BoardViewSize = Board::BoardSize + 2;
+		static constexpr Direction		BVDirection = Dir;
 
 	private:
 		StoneAligment	_arr[BoardViewSize][BoardViewSize];
@@ -85,6 +93,10 @@ class BoardView {
 				cLen += rightAtPos.len;
 			return (cLen);
 		}
+
+
+		bool makesCapture2(DirSign dirSign, Position pos, PlayerID player) const;
+		bool makesCapture2(DirSign dirSign, Position pos) const;
 
 		friend inline std::ostream &operator<<(std::ostream &os, const BoardView<Dir> &view) {
 			auto _toBase36 = [](const unsigned n) noexcept -> char {

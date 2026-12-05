@@ -12,6 +12,7 @@
 #define RED "\033[31m"
 #define RESET "\033[0m"
 
+// #define TEST
 #ifdef TEST
 
 Stone	startGame(void) {

@@ -7,6 +7,7 @@
 #include "core/Enums.hpp"
 #include "board/BoardConfig.hpp"
 #include "board/Move.hpp"
+#include "board/BoardView.hpp"
 
 #include "minmax/StaticVector.hpp"
 
@@ -30,8 +31,16 @@ class Board
 		template<typename T>
 		using BoardArr = T[BoardSize][BoardSize];
 
+		using Direction = StepDir::Direction;
+
 	private:
 		BoardArr<Stone> 	_board;
+
+		BoardView<Direction::HORIZONTAL>	_bView_Horizontal;
+		BoardView<Direction::VERTICAL>		_bView_Vertical;
+		BoardView<Direction::PLUS_DIAG>		_bView_PlusDiag;
+		BoardView<Direction::MINUS_DIAG>	_bView_MinusDiag;
+
 		BoardArr<uint8_t>	_near; // Number of stones near this position, used for move generation
 
 		size_t		_nCapture[2] = {0, 0};
@@ -78,6 +87,12 @@ class Board
 			return (_setWinner(toStone(player)));
 		}
 
+		inline void	_updateBoardViews(const Position pos, const Stone stone) {
+			_bView_Horizontal.update(pos, stone);
+			_bView_Vertical.update(pos, stone);
+			_bView_PlusDiag.update(pos, stone);
+			_bView_MinusDiag.update(pos, stone);
+		}
 		// Updates stone count based on previous stone
 		// must be called to change _board, expects a valid position
 		inline void	_placeStoneAt(const Position pos, const Stone stone) {
@@ -94,6 +109,7 @@ class Board
 				--_nStone[toInt(toPlayer(oldStone))];
 			else
 				_updateNear(pos, +1);
+			_updateBoardViews(pos, stone);
 		}
 
 		inline void	_placeStoneAt(const size_t x, const size_t y, const Stone stone) {
