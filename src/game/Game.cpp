@@ -21,7 +21,8 @@ Stone	Game::_startGame() {
 		Move move;
 		const auto moveStart = std::chrono::steady_clock::now();
 		if (_players[toInt(turn)] == PlayerType::AI) {
-			move = MinMax::getBestMove(board, turn);
+			move = MinMax::getBestMove(board, turn,
+				static_cast<MinMax::DepthType>(_settings.aiDifficulty));
 			// move = getBestMove(board, turn);
 		} else {
 			move = _render.detectPlayerMove(board, turn, lastPlayer, lastMoveTime,
@@ -52,7 +53,7 @@ bool	Game::_menu() {
 	SDL_Event	event;
 
 	while (true) {
-		_render.renderMenu(_players[0], _players[1]);
+		_render.renderMenu(_players[0], _players[1], _settings.aiDifficulty);
 		while (SDL_PollEvent(&event)) {
 			if (event.type == SDL_QUIT)
 				return (true);
@@ -66,6 +67,12 @@ bool	Game::_menu() {
 					_players[0] = _players[0] == PlayerType::AI ? PlayerType::HUMAN : PlayerType::AI;
 				else if (_render.isPlayerButton(PlayerID::P2, event.button.x, event.button.y))
 					_players[1] = _players[1] == PlayerType::AI	? PlayerType::HUMAN : PlayerType::AI;
+				else if (_render.isDifficultyButton(AIDifficulty::Easy, event.button.x, event.button.y))
+					_settings.aiDifficulty = AIDifficulty::Easy;
+				else if (_render.isDifficultyButton(AIDifficulty::Medium, event.button.x, event.button.y))
+					_settings.aiDifficulty = AIDifficulty::Medium;
+				else if (_render.isDifficultyButton(AIDifficulty::Hard, event.button.x, event.button.y))
+					_settings.aiDifficulty = AIDifficulty::Hard;
 			}
 			if (event.type == SDL_KEYDOWN && event.key.keysym.sym == SDLK_ESCAPE)
 				return (true);

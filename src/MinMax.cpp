@@ -27,7 +27,7 @@ namespace {
 };
 
 namespace MinMax {
-	constexpr uint64_t			MaxDepth = 8;
+	constexpr uint64_t			MaxDepth = 5;
 	constexpr int 				MaxSearchMoves[] = {10, 8, 6, 5, 4, 3};
 
 	constexpr MoveScore::Score	Inf = ScoringWeights::Win;

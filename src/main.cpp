@@ -25,8 +25,8 @@ Stone	startGame(void) {
 
 		const auto moveStart = std::chrono::steady_clock::now();
 
-		if (turn == PlayerID::P2)	move = getBestMove(board, turn);
-		else						move = getBestMove(board, turn);
+		if (turn == PlayerID::P2)	move = MinMax::getBestMove(board, turn);
+		else						move = MinMax::getBestMove(board, turn);
 
 		if (move == Move::InvalidMove) {
 			//handle invalid move if there is ones
