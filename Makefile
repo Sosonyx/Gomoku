@@ -1,15 +1,16 @@
 NAME =  Gomoku
 
 SRC =  	main.cpp  \
+		board/Move.cpp  \
 		board/Board.cpp  \
 		board/BoardDebug.cpp  \
+		board/BoardEval.cpp  \
 		game/Game.cpp	\
-		game/Player.cpp	\
 		render/Render.cpp	\
 		analysis/LineView.cpp	\
 		analysis/SideView.cpp	\
-		search/Search.cpp	\
-		search/SearchState.cpp	\
+		MinMax.cpp\
+		MinMax/MinMax.cpp\
 
 D_SRC = src/
 
@@ -17,11 +18,12 @@ D_BUILD = .build/
 OBJ =  	$(addprefix $(D_BUILD), $(SRC:.cpp=.o))
 
 CPP =  c++
-FLAGS = -Wall -Wextra -Werror -Wno-c99-designator -MMD -O3 -g -std=c++23
+FLAGS = -Wall -Wextra -Werror -std=c++23 -MMD
+OFLAGS =  -O3 -march=native   -pg
 INC = inc/
 SDL_LIBS = sdl2 SDL2_ttf SDL2_image
 IFLAGS =  $(addprefix -I, $(INC)) $(shell pkg-config --cflags $(SDL_LIBS))
-LIB_FLAGS = $(shell pkg-config --libs $(SDL_LIBS)) $(shell pkg-config --libs SDL2_gfx 2>/dev/null || echo -lSDL2_gfx) -Wl,-rpath,/usr/local/lib
+LIB_FLAGS = $(shell pkg-config --libs $(SDL_LIBS)) $(shell pkg-config --libs SDL2_gfx 2>/dev/null || echo -lSDL2_gfx)
 
 RM =  rm -rf
 
@@ -30,11 +32,15 @@ MAKE += --no-print-directory
 all:	$(NAME)
 
 $(NAME):	 $(OBJ)
-	$(CPP) -o$@ $(OBJ) $(LIB_FLAGS)
+	$(CPP) $(OFLAGS) -o$@ $(OBJ) $(LIB_FLAGS)
 
 $(OBJ): $(D_BUILD)%.o:	$(D_SRC)%.cpp
 	@mkdir -p $(@D)
-	$(CPP) $(FLAGS) $(IFLAGS) -c $< -o $@
+	$(CPP) $(FLAGS) $(OFLAGS) $(IFLAGS) -c $< -o $@
+
+gprof:	$(NAME)
+	./$(NAME)
+	
 
 clean:
 	@$(RM) $(D_BUILD)

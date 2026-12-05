@@ -1,34 +1,18 @@
 #pragma once
 
 #include <cstdint>
-#include <cstring>
-#include <exception>
 #include <stdexcept>
 #include <iostream>
 
 #include "core/Enums.hpp"
+#include "board/BoardConfig.hpp"
+#include "board/Move.hpp"
+
+#include "minmax/StaticVector.hpp"
+
+#include "game/Settings.hpp"
 
 class RestoreMoveInfo;
-
-struct Settings;
-
-namespace BoardConfig {
-	using ssize_t	= int8_t;
-	using size_t	= uint8_t;
-	inline constexpr size_t nCaptureToWin	= 5u;
-	inline constexpr size_t MinLenToWin		= 5u;
-	inline constexpr size_t BoardSize		= 19u;
-}
-
-struct Move
-{
-	using	size_t = BoardConfig::size_t;
-	size_t x = 0;
-	size_t y = 0;
-	inline Move(void):	x(0), y(0) {};
-	inline Move(const size_t _x,const size_t _y):	x(_x), y(_y)  {}
-};
-using Position = Move;
 
 class Board
 {
@@ -36,19 +20,22 @@ class Board
 		using	ssize_t	= BoardConfig::ssize_t;
 		using	size_t	= BoardConfig::size_t;
 
+		static inline constexpr size_t		BoardSize		= BoardConfig::BoardSize;
+		static inline constexpr uint64_t	NBoardPositions	= BoardConfig::NBoardPositions;
+	
 		static inline constexpr size_t	nCaptureToWin	= BoardConfig::nCaptureToWin;
-		static inline constexpr size_t	BoardSize		= BoardConfig::BoardSize;
 		static inline constexpr size_t	MinLenToWin		= BoardConfig::MinLenToWin;
-
+		static inline constexpr size_t	NearRange		= 2;
 
 		template<typename T>
 		using BoardArr = T[BoardSize][BoardSize];
 
 	private:
 		BoardArr<Stone> 	_board;
+		BoardArr<uint8_t>	_near; // Number of stones near this position, used for move generation
 
-		size_t	_nCapture[2] = {0, 0};
-		size_t	_nStone[2]  = {0, 0};
+		size_t		_nCapture[2] = {0, 0};
+		uint16_t	_nStone[2]  = {0, 0};
 
 		// Did we have a winner last move
 		Stone		_lastMoveWinner = Stone::NONE;
@@ -57,9 +44,11 @@ class Board
 		Stone	_winner = Stone::NONE;
 		bool	_done = false;
 
-		const Settings	&_settings;
+		Settings	_settings = Settings();
 
 	private:
+
+		void	_updateNear(const Position pos, const int delta);
 
 		bool	_makes2Free3(const Move move, const PlayerID _player)	const;
 		// Handle captures
@@ -79,6 +68,7 @@ class Board
 
 		bool	_checkWinner(const Position pos, const PlayerID player);
 
+		
 		inline bool	_setWinner(const Stone stone = Stone::NONE) {
 			_winner = stone;
 			_done = true;
@@ -87,10 +77,6 @@ class Board
 		inline bool	_setWinner(const PlayerID player) {
 			return (_setWinner(toStone(player)));
 		}
-
-		// TODO: Maybe have every single view in a member, update them so you dont have to ask
-		// Todo: Look at the type system and if it could help me
-		void	_updateInsideAnalyse(const Position pos);
 
 		// Updates stone count based on previous stone
 		// must be called to change _board, expects a valid position
@@ -102,9 +88,12 @@ class Board
 			_board[pos.x][pos.y] = stone;
 			if (stone != Stone::NONE)
 				++_nStone[toInt(toPlayer(stone))];
+			else
+				_updateNear(pos, -1);
 			if (oldStone != Stone::NONE)
 				--_nStone[toInt(toPlayer(oldStone))];
-			_updateInsideAnalyse(pos);
+			else
+				_updateNear(pos, +1);
 		}
 
 		inline void	_placeStoneAt(const size_t x, const size_t y, const Stone stone) {
@@ -112,8 +101,9 @@ class Board
 		}
 
 	public:
+		Board(void) = default;
 		Board(const Settings &settings);
-		Board(const Board &oldBoard) = default;
+		Board(const Board &other) = default;
 
 		bool	hasLegalMove(const PlayerID player)	const;
 
@@ -141,27 +131,23 @@ class Board
 			return (_board[x][y]);
 		}
 
+		inline bool	empty(void)	const {	return (_nStone[0] == 0 && _nStone[1] == 0);	}
 		inline bool	done(void)	const {	return (_done);	}
 
 		inline Stone	getWinner(void)	const {
 			if (_done == false)
 				throw (std::runtime_error("GetWinner call when Board is not done"));
-			switch (_winner) {
-				case (Stone::NONE):
-					std::cout << " -- Tie -- " << std::endl;
-					break ;
-				case (Stone::P1):
-					std::cout << " -- P1 -- " << std::endl;
-					break ;
-				case (Stone::P2):
-					std::cout << " -- P2 -- " << std::endl;
-					break ;
-			}
 			return (_winner);
 		}
 
-		uint64_t evaluate(const Board &b, PlayerID p);
 		uint16_t getCapture(PlayerID player) const;
+		std::int64_t evaluate(PlayerID player) const;
 
 		friend std::ostream &operator<<(std::ostream &os, const Board &board);
+
+		int generateMoves(const PlayerID player, Move out[NBoardPositions]) const;
+
+
+		StaticVector<Move> &generateMoves(const PlayerID player, StaticVector<Move> &moves) const;
+		StaticVector<Move> &generateAllMoves(StaticVector<Move> &allMoves) const;
 };

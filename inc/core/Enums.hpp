@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <stdexcept>
 
 enum PlayerType : uint8_t 
 {
@@ -29,7 +30,7 @@ PlayerID	getOther(const PlayerID id) {
 static inline constexpr
 PlayerID	toPlayer(const Stone stone) {
 	if (stone == Stone::NONE)
-		throw ("toPlayer called with Stone::NONE");
+		throw (std::runtime_error("toPlayer called with Stone::NONE"));
 	return (stone == Stone::P1 ? PlayerID::P1 : PlayerID::P2);
 }
 

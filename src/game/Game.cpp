@@ -1,6 +1,7 @@
 #include "game/Game.hpp"
 #include "analysis/LineView.hpp"
-#include "search/Search.hpp"
+#include "minmax/MinMax.hpp"
+// #include "MinMax.hpp"
 
 #include "board/RestoreMoveInfo.hpp"
 
@@ -20,12 +21,13 @@ Stone	Game::_startGame() {
 		Move move;
 		const auto moveStart = std::chrono::steady_clock::now();
 		if (_players[toInt(turn)] == PlayerType::AI) {
-			move = findBestMove(board, turn);
+			move = MinMax::getBestMove(board, turn);
+			// move = getBestMove(board, turn);
 		} else {
 			move = _render.detectPlayerMove(board, turn, lastPlayer, lastMoveTime,
 				board.getCapture(PlayerID::P1), board.getCapture(PlayerID::P2));
 		}
-		if (move.x == static_cast<Board::size_t>(-1) && move.y == static_cast<Board::size_t>(-1)) {
+		if (move == Move::InvalidMove) {
 			//handle invalid move if there is ones
 			continue; // temporary, just to test the loop
 		}
@@ -33,6 +35,7 @@ Stone	Game::_startGame() {
 
 		const auto moveEnd = std::chrono::steady_clock::now();
 		lastMoveTime = std::chrono::duration<double>(moveEnd - moveStart).count();
+		std::cout << std::format("{:10}", lastMoveTime) << std::endl;
 		lastPlayer = turn;
 
 		if (turn == PlayerID::P1)	turn = PlayerID::P2;
@@ -84,6 +87,12 @@ void	Game::_routine() {
 }
 
 void Game::_renderScore(Stone winner) {
+	if (winner == Stone::NONE)
+		std::cout << "Tie" << std::endl;
+	else if (winner == Stone::P1)
+		std::cout << "P1" << std::endl;
+	else
+		std::cout << "P2" << std::endl;
 	(void)winner;
 }
 

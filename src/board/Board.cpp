@@ -3,12 +3,16 @@
 #include "analysis/LineView.hpp"
 #include "board/RestoreMoveInfo.hpp"
 
+#include <cstring>
 #include <stdexcept>
 
 Board::Board(const Settings &settings)
-:	_settings(settings)
+:	_lastMoveWinner(Stone::NONE),
+	_lastMoveWinningPos(Position(0, 0)),
+	_settings(settings)
 {
 	std::memset(_board, static_cast<uint8_t>(Stone::NONE), sizeof(_board));
+	std::memset(_near, 0, sizeof(_near));
 }
 
 Stone	Board::_positionHas5(const Position pos) const {
@@ -161,6 +165,8 @@ void	Board::_playStone(const Move move, const PlayerID player, RestoreMoveInfo *
 	if (_settings.capture2)
 		_capture2(move, player, pRMI);
 	_checkWinner(move, player);
+	if (!_done && !hasLegalMove(getOther(player)))
+		_setWinner(Stone::NONE);
 }
 
 void	Board::playStone(const Move move, const PlayerID player)
@@ -178,9 +184,8 @@ void			Board::RestoreMove(const RestoreMoveInfo RMI)
 {
 	const Stone	stoneMove = getStoneAt(RMI._move);
 	if (stoneMove == Stone::NONE)
-		throw ("Board::RestoreMove called with a nonexisting move");
+		throw (std::runtime_error("Board::RestoreMove called with a nonexisting move"));
 
-	std::cout << *this;
 	const PlayerID	playerMove = toPlayer(stoneMove);
 
 	_placeStoneAt(RMI._move, Stone::NONE);
@@ -210,15 +215,87 @@ void			Board::RestoreMove(const RestoreMoveInfo RMI)
 				--_nCapture[toInt(playerMove)];
 			}
 		}
-		std::cout << *this;
+		// std::cout << *this;
 	}
-}
-
-void	Board::_updateInsideAnalyse(const Position pos) {
-	(void)pos;
 }
 
 uint16_t Board::getCapture(PlayerID player) const {
 	return (_nCapture[toInt(player)]);
 }
 
+void	Board::_updateNear(const Position pos, const int delta) {
+	const size_t	xStart = (pos.x <= NearRange) ? 0 : pos.x - NearRange;
+	const size_t	xEnd = pos.x + NearRange >= BoardSize ? BoardSize - 1 : pos.x + NearRange;
+
+	const size_t	yStart = (pos.y <= NearRange) ? 0 : pos.y - NearRange;
+	const size_t	yEnd = pos.y + NearRange >= BoardSize ? BoardSize - 1 : pos.y + NearRange;
+
+	for (size_t x = xStart; x <= xEnd; ++x) {
+		for (size_t y = yStart; y <= yEnd; ++y) {
+			if (x == pos.x && y == pos.y)
+				continue ;
+			_near[x][y] = static_cast<uint8_t>(_near[x][y] + delta);
+
+		}
+	}
+}
+
+// Generate all legal moves for a player, return the number of moves generated: 
+// We only generate moves that are near existing stones
+// Near contains the number of stones near a position, if near == 0 we don't generate the move
+// nStone is the number of stones on the board, if nStone == 0 we generate the center move
+// out contains the generated moves, it must be large enough to hold all moves
+int	Board::generateMoves(const PlayerID player, Move out[]) const {
+	if (_nStone[0] + _nStone[1] == 0) {
+		out[0] = Move(BoardSize / 2, BoardSize / 2);
+		return (1);
+	}
+
+	int	count = 0;
+	for (size_t x = 0; x < BoardSize; ++x) {
+		for (size_t y = 0; y < BoardSize; ++y) {
+			if (_board[x][y] != Stone::NONE || _near[x][y] == 0)
+				continue ;
+			const Move	move(x, y);
+			if (isMoveLegal(move, player))
+				out[count++] = move;
+		}
+	}
+	return (count);
+}
+
+StaticVector<Move> &Board::generateAllMoves(StaticVector<Move> &allMoves) const {
+	allMoves.empty();
+	if (_nStone[0] + _nStone[1] == 0) {
+		allMoves.push(Move(BoardSize / 2, BoardSize / 2));
+	} else {
+		for (size_t x = 0; x < BoardSize; ++x) {
+			for (size_t y = 0; y < BoardSize; ++y) {
+				if (_board[x][y] != Stone::NONE || _near[x][y] == 0)
+					continue ;
+				allMoves.push(Move(x, y));
+			}
+		}
+	}
+	return (allMoves);
+}
+
+
+StaticVector<Move> &Board::generateMoves(const PlayerID player, StaticVector<Move> &moves) const {
+	moves.empty();
+	if (_nStone[0] + _nStone[1] == 0) {
+		moves.push(Move(BoardSize / 2, BoardSize / 2));
+	} else {
+		for (size_t x = 0; x < BoardSize; ++x) {
+			for (size_t y = 0; y < BoardSize; ++y) {
+				if (_board[x][y] != Stone::NONE || _near[x][y] == 0)
+					continue ;
+
+				const Move	move(x, y);
+				if (isMoveLegal(move, player))
+					moves.push(move);
+			}
+		}
+	}
+	return (moves);
+}

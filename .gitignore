@@ -2,3 +2,7 @@ Gomoku
 .build/
 lib/
 vgcore*
+
+notes*
+gmon.out
+gprof.out
