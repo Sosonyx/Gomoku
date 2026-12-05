@@ -177,6 +177,9 @@ void	Board::playStone(const Move move, const PlayerID player)
 RestoreMoveInfo	Board::RMI_playStone(const Move move, const PlayerID player)
 {
 	RestoreMoveInfo	RMI(move, player, _lastMoveWinner, _lastMoveWinningPos);
+	std::memcpy(RMI._lineScore, _lineScore, sizeof(_lineScore));
+	RMI._score[0] = _score[0];
+	RMI._score[1] = _score[1];
 	_playStone(move, player, &RMI);
 	return (RMI);
 }
@@ -188,6 +191,7 @@ void			Board::RestoreMove(const RestoreMoveInfo RMI)
 
 	const PlayerID	playerMove = toPlayer(stoneMove);
 
+	_trackScore = false;	// on remet les scores d'avant le coup plutot que de les recalculer
 	_placeStoneAt(RMI._move, Stone::NONE);
 	_lastMoveWinner = RMI._lastMoveWinner;
 	_lastMoveWinningPos = RMI._lastMoveWinningPos;
@@ -217,6 +221,10 @@ void			Board::RestoreMove(const RestoreMoveInfo RMI)
 		}
 		// std::cout << *this;
 	}
+	_trackScore = true;
+	std::memcpy(_lineScore, RMI._lineScore, sizeof(_lineScore));
+	_score[0] = RMI._score[0];
+	_score[1] = RMI._score[1];
 }
 
 uint16_t Board::getCapture(PlayerID player) const {
