@@ -133,6 +133,10 @@ class Board
 
 		inline bool	empty(void)	const {	return (_nStone[0] == 0 && _nStone[1] == 0);	}
 		inline bool	done(void)	const {	return (_done);	}
+		inline uint64_t	getTurnCount(void) const {
+			return (static_cast<uint64_t>(_nStone[0]) + _nStone[1]
+				+ 2 * (static_cast<uint64_t>(_nCapture[0]) + _nCapture[1]));
+		}
 
 		inline Stone	getWinner(void)	const {
 			if (_done == false)

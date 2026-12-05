@@ -3,6 +3,7 @@
 #include "analysis/ScoringWeights.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <cstring>
 
 namespace {
@@ -31,7 +32,22 @@ namespace MinMax {
 	constexpr int 				MaxSearchMoves[] = {10, 8, 6, 5, 4, 3};
 
 	constexpr MoveScore::Score	Inf = ScoringWeights::Win;
+
+	// Garde-fou en temps : au dela de TimeLimit la recherche en cours est abandonnee
+	constexpr std::chrono::milliseconds	TimeLimit{450};
+	constexpr uint64_t					CheckEvery = 16;  	// on ne lit l'horloge que tous les CheckEvery noeuds
 };
+
+using Clock = std::chrono::steady_clock;
+
+struct SearchClock {
+	Clock::time_point	deadline;
+	uint64_t			nodes = 0;
+	bool				abortable = false;	// faux pour la profondeur 1 : on veut toujours un coup
+	bool				timeUp = false;
+};
+SearchClock	g_clock;
+uint64_t	g_lastDepth = 0;
 
 	enum class Obvious { None, Win, Forced, Lost }; // Forced is when we have to play a move to avoid losing next turn
 
@@ -124,6 +140,13 @@ MoveScore	negamax(Board &board, const PlayerID player, const uint64_t depth, con
 {
 	MoveScore	best;
 
+	if (g_clock.timeUp)
+		return (best);
+	if (g_clock.abortable && ++g_clock.nodes % MinMax::CheckEvery == 0 && Clock::now() >= g_clock.deadline) {
+		g_clock.timeUp = true;
+		return (best);
+	}
+
 	// If we are at the max depth, return the score of the board for the player
 	if (depth >= maxDepth) {
 		best.score = board.evaluate(player);
@@ -183,6 +206,8 @@ MoveScore	negamax(Board &board, const PlayerID player, const uint64_t depth, con
 		}
 		board.RestoreMove(rmi);
 
+		if (g_clock.timeUp)	// resultat partiel : on remonte sans rien garder
+			return (best);
 		if (score > best.score) {
 			best.score = score;
 			best.move = moves[i];
@@ -198,9 +223,30 @@ MoveScore	negamax(Board &board, const PlayerID player, const uint64_t depth, con
 }	// namespace
 
 Move	getBestMove(Board boardCpy, PlayerID player, uint64_t maxDepth) {
-	const MoveScore	bestMove = negamax(boardCpy, player, 0, maxDepth, 0, -MinMax::Inf, MinMax::Inf);
-	
-	return (bestMove.move);
+	// Approfondissement iteratif : profondeur 1, 2, ... maxDepth. On garde le coup du dernier niveau TERMINE.
+	// Un niveau interrompu par le temps est jete (resultat partiel non fiable).
+	g_clock = SearchClock{};
+	g_clock.deadline = Clock::now() + MinMax::TimeLimit;
+	g_lastDepth = 0;
+
+	Move	best = Move::InvalidMove;
+
+	for (uint64_t d = 1; d <= maxDepth; ++d) {
+		g_clock.abortable = (d > 1);
+		const MoveScore	r = negamax(boardCpy, player, 0, d, 0, -MinMax::Inf, MinMax::Inf);
+
+		if (g_clock.timeUp)
+			break ;
+		best = r.move;
+		g_lastDepth = d;
+		if (r.score >= MinMax::Inf - 1000 || r.score <= -(MinMax::Inf - 1000))	// victoire / defaite forcee trouvee : inutile d'aller plus loin
+			break ;
+	}
+	return (best);
+}
+
+uint64_t	getLastSearchDepth(void) {
+	return (g_lastDepth);
 }
 
 // TODO : optimise with a transposition table, to avoid re-evaluating the same board position multiple times.
