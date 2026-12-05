@@ -100,7 +100,9 @@ MinMax::Obvious	MinMax::removeBadMoves(const MoveVector &allMoves, MoveScoreVect
 	}
 	// std::cout << "After basic score " << std::format("{}", legalMoves.size()) << std::endl;
 
-	const uint64_t	nPositiveScore = std::count_if(legalMoves.begin(), legalMoves.end(), [](const MoveScore &ref) -> bool { return (ref.score >= 0); });
+	// const uint64_t	nPositiveScore = std::count_if(legalMoves.begin(), legalMoves.end(), [](const MoveScore &ref) -> bool { return (ref.score >= 0); });
+	const uint64_t	nPositiveScore = MinMax::MaxSearchMoves;
+	
 	const uint64_t	keep = std::min((nPositiveScore == 0) ? legalMoves.size() : nPositiveScore, MinMax::MaxSearchMoves);
 
 	std::partial_sort(legalMoves.begin(), legalMoves.begin() + keep, legalMoves.end(), [](const MoveScore &left, const MoveScore &right) { // Sort by score descending
@@ -150,6 +152,8 @@ MoveScore MinMax::negamax(void) {
 		}
 	}
 
+	_searchedMove += legalMoves.size();
+
 	bestScore = evalOneMoveRecursive(legalMoves[0]);
 	if (bestScore.score > _alpha)
 		_alpha = bestScore.score;
@@ -172,6 +176,7 @@ MoveScore MinMax::negamax(void) {
 MoveScore	MinMax::evalOneMoveRecursive(MoveScore moveScore) {
 	const RestoreMoveInfo	rmi = _board.RMI_playStone(moveScore.move, _player); // We play each move and get the RestoreMoveInfo to restore the board later
 
+
 	if (_board.done()) {	// Already done no ?
 		const Stone				winner = _board.getWinner();
 		const MoveScore::Score	winScore = ScoringWeights::Win - static_cast<MoveScore::Score>(_depth) - 1;
@@ -186,8 +191,11 @@ MoveScore	MinMax::evalOneMoveRecursive(MoveScore moveScore) {
 
 		// score = recOpponent.negamax().score;
 		moveScore.score = - recOpponent.negamax().score;
+
+		_searchedMove += recOpponent.getSearchedMoves();
 	} else
 		moveScore.score = _board.evaluate(_player);
+
 	_board.RestoreMove(rmi);
 	return (moveScore);
 }
@@ -197,6 +205,7 @@ Move	MinMax::getBestMove(Board boardCpy, PlayerID player) {
 	MinMax	depth0(boardCpy, player);
 
 	const MoveScore	bestMove = depth0.negamax();
+	std::cout << std::format("Searched {} moves", depth0._searchedMove) << std::endl;
 	
 	return (bestMove.move);
 }

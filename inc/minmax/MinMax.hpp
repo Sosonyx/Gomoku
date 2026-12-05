@@ -59,6 +59,8 @@ class MinMax
 		ScoreType	_alpha = -MinMax::Inf;
 		ScoreType	_beta = MinMax::Inf;
 
+		DepthType	_searchedMove = 0;
+
 	private:
 		MinMax(void) = delete;
 
@@ -75,6 +77,11 @@ class MinMax
 		Obvious		removeBadMoves(const MoveVector &allMoves, MoveScoreVector &legalMoves);
 
 		MoveScore	negamax(void);
+
+		DepthType	getSearchedMoves(void) const {
+			return (_searchedMove);
+		}
+
 	
 	public:
 		static Move	getBestMove(Board boardCpy, PlayerID player);
