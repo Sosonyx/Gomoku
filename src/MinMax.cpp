@@ -223,8 +223,6 @@ MoveScore	negamax(Board &board, const PlayerID player, const uint64_t depth, con
 }	// namespace
 
 Move	getBestMove(Board boardCpy, PlayerID player, uint64_t maxDepth) {
-	// Approfondissement iteratif : profondeur 1, 2, ... maxDepth. On garde le coup du dernier niveau TERMINE.
-	// Un niveau interrompu par le temps est jete (resultat partiel non fiable).
 	g_clock = SearchClock{};
 	g_clock.deadline = Clock::now() + MinMax::TimeLimit;
 	g_lastDepth = 0;
