@@ -73,8 +73,8 @@ LineView::LineView(const Board &board, Direction dir, const Position pos)
 :		_board(board), _pos(pos), _stoneAtPos(board.getStoneAt(pos)), _dir(dir),
 		_lineLen(_getLineLen(pos, dir)),
 		_iPos(_getIPos(pos, dir)),
-		_negativeView(_getView(_board, pos, -LineView::getStepDir(dir))),
-		_positiveView(_getView(_board, pos, LineView::getStepDir(dir))),
+		_negativeView(_getView(_board, pos, -StepDir::DirectionVectors(dir))),
+		_positiveView(_getView(_board, pos, StepDir::DirectionVectors(dir))),
 		_groupLen(_getGroupLen(_negativeView, _positiveView, _stoneAtPos))
 {}
 
@@ -82,8 +82,8 @@ LineView::LineView(const Board &board, Direction dir, const Move move, PlayerID 
 :		_board(board), _pos(move), _stoneAtPos(toStone(playerID)), _dir(dir),
 		_lineLen(_getLineLen(move, dir)),
 		_iPos(_getIPos(move, dir)),
-		_negativeView(_getView(_board, move, -LineView::getStepDir(dir))),
-		_positiveView(_getView(_board, move, LineView::getStepDir(dir))),
+		_negativeView(_getView(_board, move, -StepDir::DirectionVectors(dir))),
+		_positiveView(_getView(_board, move, StepDir::DirectionVectors(dir))),
 		_groupLen(_getGroupLen(_negativeView, _positiveView, _stoneAtPos))
 {}
 

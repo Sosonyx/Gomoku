@@ -20,6 +20,7 @@ enum class Stone : uint8_t
 	P1 = static_cast<uint8_t>(PlayerID::P1),
 	P2 = static_cast<uint8_t>(PlayerID::P2),
 	NONE,
+	WALL
 };
 
 static inline constexpr

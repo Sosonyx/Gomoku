@@ -4,48 +4,28 @@
 
 #include "core/Enums.hpp"
 #include "board/Board.hpp"
+
+#include "analysis/Direction.hpp"
 #include "analysis/SideView.hpp"
 
 #include <iostream>
-
-struct StepDir {
-	using ssize_t = Board::ssize_t;
-	ssize_t x;
-	ssize_t y;
-};
-
-constexpr StepDir operator-(const StepDir dir) {
-	return {static_cast<StepDir::ssize_t>(-dir.x), static_cast<StepDir::ssize_t>(-dir.y)};
-}
 
 class LineView {
 	public:
 		using	ssize_t = Board::ssize_t;
 		using	size_t = Board::size_t;
 
-		enum Direction: uint8_t {
-			HORIZONTAL,
-			VERTICAL,
-			PLUS_DIAG,	// Line equation is: y = x	// Goes left-up to right-down because of screen coordinate system
-			MINUS_DIAG	// Line equation is: y = -x	// Goes left-down to right-up because of screen coordinate system
-		};
+		using	Direction = StepDir::Direction;
 	
 		enum DirectionSign: uint8_t {
 			POSITIVE,
 			NEGATIVE,
 		};
+
 		using DirSign = LineView::DirectionSign;
 	
 		static constexpr uint8_t	nViewDirection = 2;
 		static constexpr uint8_t	nDirection = 4;
-		
-	private:
-		static constexpr StepDir	dirVec[nDirection] =  {
-				{.x = 1, .y = 0},
-				{.x = 0, .y = 1},
-				{.x = 1, .y = 1},
-				{.x = 1, .y = -1},
-		};
 
 	private:
 		const Board		&_board;
@@ -114,15 +94,10 @@ class LineView {
 		bool	winCanBeCaptured(void) const;
 
 		// Return a vector for the steping, based on our dir,s Always positive
-		inline const StepDir	&getStepDir(void) const {
-			return (dirVec[static_cast<uint16_t>(_dir)]);
+		inline const StepDir	getStepDir(void) const {
+			return (StepDir::DirectionVectors(_dir));
 		}
 		
-		// Return a vector for the steping
-		inline static const StepDir	&getStepDir(const Direction dir) {
-			return (dirVec[static_cast<uint16_t>(dir)]);
-		}
-
 		friend std::ostream	&operator<<(std::ostream &os, const LineView &lineView);
 };
 

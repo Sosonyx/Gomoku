@@ -19,7 +19,8 @@ OBJ =  	$(addprefix $(D_BUILD), $(SRC:.cpp=.o))
 
 CPP =  c++
 FLAGS = -Wall -Wextra -Werror -std=c++23 -MMD
-OFLAGS =  -O3 -march=native 
+OFLAGS =  -O3 -march=native
+# OFLAGS =  -O3 -march=native   -pg
 INC = inc/
 SDL_LIBS = sdl2 SDL2_ttf SDL2_image
 IFLAGS =  $(addprefix -I, $(INC)) $(shell pkg-config --cflags $(SDL_LIBS))
