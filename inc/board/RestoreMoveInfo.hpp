@@ -19,11 +19,6 @@ class RestoreMoveInfo
 		const Stone		_lastMoveWinner = Stone::NONE;	
 		const Position	_lastMoveWinningPos = Position(0, 0);
 
-	public:
-		// Evaluation incrementale avant le coup (pour annuler en O(1))
-		std::int32_t	_lineScore[2][4][Board::NLines];
-		std::int64_t	_score[2];
-
 	private:
 		// Did the move capture in every 8 direction
 		uint8_t		_flagsCapture = 0x00;

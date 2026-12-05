@@ -26,7 +26,6 @@ class Board
 		static inline constexpr size_t	nCaptureToWin	= BoardConfig::nCaptureToWin;
 		static inline constexpr size_t	MinLenToWin		= BoardConfig::MinLenToWin;
 		static inline constexpr size_t	NearRange		= 2;
-		static inline constexpr int		NLines			= 2 * BoardSize - 1;	// lignes par direction
 
 		template<typename T>
 		using BoardArr = T[BoardSize][BoardSize];
@@ -37,11 +36,6 @@ class Board
 
 		size_t		_nCapture[2] = {0, 0};
 		uint16_t	_nStone[2]  = {0, 0};
-
-		// Evaluation incrementale : poids des groupes de chaque joueur, par ligne, et total par joueur
-		std::int32_t	_lineScore[2][4][NLines] = {};
-		std::int64_t	_score[2] = {0, 0};
-		bool			_trackScore = true;	// faux pendant RestoreMove (les scores sont restaures depuis le RMI)
 
 		// Did we have a winner last move
 		Stone		_lastMoveWinner = Stone::NONE;
@@ -55,7 +49,6 @@ class Board
 	private:
 
 		void	_updateNear(const Position pos, const int delta);
-		void	_updateScore(const Position pos);
 
 		bool	_makes2Free3(const Move move, const PlayerID _player)	const;
 		// Handle captures
@@ -101,8 +94,6 @@ class Board
 				--_nStone[toInt(toPlayer(oldStone))];
 			else
 				_updateNear(pos, +1);
-			if (_trackScore)
-				_updateScore(pos);
 		}
 
 		inline void	_placeStoneAt(const size_t x, const size_t y, const Stone stone) {
