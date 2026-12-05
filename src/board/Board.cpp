@@ -89,35 +89,6 @@ bool	Board::_checkWinner(const Position pos, const PlayerID player) {
 	return (_done);
 }
 
-// void	Board::_capture2(const Position pos, const PlayerID player, RestoreMoveInfo *pRMI) {
-// 	if (!_settings.capture2)	return ;
-	
-// 	for (auto i = 0; i < LineView::nDirection; ++i) {
-// 		const LineView::Direction	dir = static_cast<LineView::Direction>(i);
-// 		const LineView	LV(*this, dir, pos);
-	
-// 		auto nView = LV.getViewNegative();
-// 		auto pView = LV.getViewPositive();
-
-// 		if (nView.makesCapture2(player)) {
-// 			const StepDir	stepDirN = -LV.getStepDir();
-
-// 			++_nCapture[toInt(player)];
-// 			_placeStoneAt(pos.x + stepDirN.x, pos.y + stepDirN.y, Stone::NONE);			
-// 			_placeStoneAt(pos.x + 2 * stepDirN.x, pos.y + 2 * stepDirN.y, Stone::NONE);
-// 			if (pRMI != nullptr)	pRMI->addCapture(dir, LineView::DirectionSign::NEGATIVE);
-// 		}
-// 		if (pView.makesCapture2(player)) {
-// 			const StepDir	stepDirP = LV.getStepDir();
-			
-// 			++_nCapture[toInt(player)];
-// 			_placeStoneAt(pos.x + stepDirP.x, pos.y + stepDirP.y, Stone::NONE);			
-// 			_placeStoneAt(pos.x + 2 * stepDirP.x, pos.y + 2 * stepDirP.y, Stone::NONE);			
-// 			if (pRMI != nullptr)	pRMI->addCapture(dir, LineView::DirectionSign::POSITIVE);
-// 		}
-// 	}
-// }
-
 void	Board::_capture2(const Position pos, const PlayerID player, RestoreMoveInfo *pRMI) {
 	if (!_settings.capture2)	return ;
 	
