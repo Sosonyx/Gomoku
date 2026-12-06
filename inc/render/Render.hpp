@@ -41,5 +41,4 @@ class Render
 		Move detectPlayerMove(Board &board, PlayerID player,
 			PlayerID lastPlayer, double moveTime,
 			uint16_t player1Captures, uint16_t player2Captures);
-		// void	placeStone(Move);
 };

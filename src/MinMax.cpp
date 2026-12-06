@@ -12,19 +12,9 @@ namespace {
 	using Score = int64_t;	// Maybe use a better struct ? with the game result (tie win loss)
 	Move	move;
 	Score	score = 0;
-	// Store result (win loss tie)
 
 	MoveScore(void) noexcept :	move(Move::InvalidMove) {};
 	MoveScore(const Move &move) noexcept :	move(move) {};
-
-	// Add a comparator method for the score and result
-	
-	// MoveScore &operator -=(const  MoveScore::Score &nextMoveScore)
-	// MoveScore &operator +=(const  MoveScore::Score &nextMoveScore)
-	
-	//	-> Increment our score based on another score
-
-	// Method to get imediate score ?
 };
 
 namespace MinMax {
@@ -34,7 +24,7 @@ namespace MinMax {
 	constexpr MoveScore::Score	Inf = ScoringWeights::Win;
 
 
-	constexpr std::chrono::milliseconds	TimeLimit{450};
+	constexpr std::chrono::milliseconds	TimeLimit{480};
 	constexpr uint64_t					CheckEvery = 16;
 };
 
@@ -113,7 +103,7 @@ void	getOnlyGoodMovesToSearch(Board &board, const PlayerID player, Move moves[Bo
 
 		ranked[i].move = moves[i];
 
-		if (!board.done())								ranked[i].score = board.evaluate(player);
+		if (!board.done())								ranked[i].score = -board.evaluate(getOther(player));	// apres mon coup, le trait est a l'adversaire
 		else if (board.getWinner() == toStone(player))	ranked[i].score = MinMax::Inf;
 		else if (board.getWinner() == Stone::NONE)		ranked[i].score = 0;
 		else											ranked[i].score = -MinMax::Inf;
@@ -180,7 +170,7 @@ MoveScore	negamax(Board &board, const PlayerID player, const uint64_t depth, con
 				best.score = -(MinMax::Inf - static_cast<MoveScore::Score>(movesSinceBeginning + 2));
 				return (best);
 			default:
-				break ;
+				break;
 		}
 	}
 
@@ -200,7 +190,7 @@ MoveScore	negamax(Board &board, const PlayerID player, const uint64_t depth, con
 			else if (winner == toStone(player))		score = winScore;
 			else									score = -winScore;
 		} else if (depth + 1 == maxDepth) {
-			score = board.evaluate(player);
+			score = -board.evaluate(getOther(player));	// apres mon coup, le trait est a l'adversaire
 		} else {
 			score = -negamax(board, getOther(player), depth + 1, maxDepth, movesSinceBeginning + 1, -beta, -alpha).score; // Recursive call to negamax with the other player, alpha and beta are negated and swapped
 		}
@@ -247,5 +237,6 @@ uint64_t	getLastSearchDepth(void) {
 	return (g_lastDepth);
 }
 
-// TODO : optimise with a transposition table, to avoid re-evaluating the same board position multiple times.
-
+uint64_t	getLastSearchDepth(void) {
+	return (g_lastDepth);
+}

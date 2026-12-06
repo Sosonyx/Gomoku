@@ -1,7 +1,5 @@
 #pragma once
 
-#include <ranges>
-#include <array>
 #include <iostream>
 
 #include "board/BoardConfig.hpp"
@@ -9,8 +7,6 @@
 
 struct Move
 {
-	using	MovesArray = std::array<Move, BoardConfig::NBoardPositions>;
-
 	using	size_t = BoardConfig::size_t;
 	size_t x = 0;
 	size_t y = 0;
@@ -21,13 +17,6 @@ struct Move
 	friend constexpr bool	operator!=(const Move &moveA, const Move &moveB) noexcept = default;
 
 	static const Move	InvalidMove;
-
-	static constexpr auto	AllMoves(void) noexcept {
-		return (std::views::iota(0, static_cast<int>(BoardConfig::NBoardPositions))| std::views::transform([](int i) {
-                   return (Move(static_cast<size_t>(i / BoardConfig::BoardSize), static_cast<size_t>(i % BoardConfig::BoardSize)));
-				})
-		);
-	}
 
 	friend std::ostream	&operator<<(std::ostream &os, const Move &move);
 };

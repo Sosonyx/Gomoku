@@ -4,7 +4,6 @@
 
 #include "board/RestoreMoveInfo.hpp"
 
-
 #include <chrono>
 
 Stone	Game::_startGame() {
@@ -14,33 +13,36 @@ Stone	Game::_startGame() {
 	double	lastMoveTime = 0.0;
 
 	while (!board.done()) {
-		_render.renderGame(board, lastPlayer, lastMoveTime,
-			board.getCapture(PlayerID::P1), board.getCapture(PlayerID::P2));
+		SDL_Event	event;
+
+		while (SDL_PollEvent(&event)) {
+			if (event.type == SDL_QUIT || (event.type == SDL_KEYDOWN && event.key.keysym.sym == SDLK_ESCAPE))
+				exit(0);
+		}
+		_render.renderGame(board, lastPlayer, lastMoveTime, board.getCapture(PlayerID::P1), board.getCapture(PlayerID::P2));
 
 		Move move;
 		const auto moveStart = std::chrono::steady_clock::now();
+
 		if (_players[toInt(turn)] == PlayerType::AI) {
-			move = getBestMove(board, turn, static_cast<uint64_t>(_settings.aiDifficulty));
+			move = getBestMove(board, turn, static_cast<uint64_t>(_settings.aiDifficulty)); // AI move generation
 		} else {
-			move = _render.detectPlayerMove(board, turn, lastPlayer, lastMoveTime,
+			move = _render.detectPlayerMove(board, turn, lastPlayer, lastMoveTime, // Human move detection
 				board.getCapture(PlayerID::P1), board.getCapture(PlayerID::P2));
 		}
 		if (move == Move::InvalidMove) {
-			//handle invalid move if there is ones
-			continue; // temporary, just to test the loop
+			continue;
 		}
-		board.playStone(move, turn);
+		board.playStone(move, turn); // Play the move on the board
 
 		const auto moveEnd = std::chrono::steady_clock::now();
 		lastMoveTime = std::chrono::duration<double>(moveEnd - moveStart).count();
-		// std::cout << std::format("{:10}", lastMoveTime) << std::endl;
 		lastPlayer = turn;
 
 		if (turn == PlayerID::P1)	turn = PlayerID::P2;
 		else						turn = PlayerID::P1;
 	}
-	_render.renderGame(board, lastPlayer, lastMoveTime,
-		board.getCapture(PlayerID::P1), board.getCapture(PlayerID::P2));
+	_render.renderGame(board, lastPlayer, lastMoveTime, board.getCapture(PlayerID::P1), board.getCapture(PlayerID::P2));
 
 	return (board.getWinner());
 }
@@ -101,7 +103,7 @@ void Game::_renderScore(Stone winner) {
 }
 
 Game::Game(Render &render)
-	:	_render(render)
+	: _render(render)
 {}
 
 Game::~Game() {}
