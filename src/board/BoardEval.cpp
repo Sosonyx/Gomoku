@@ -2,7 +2,7 @@
 #include <cstdint>
 
 #include "board/Board.hpp"
-#include "analysis/ScoringWeights.hpp"
+#include "board/ScoringWeights.hpp"
 
 namespace {
 

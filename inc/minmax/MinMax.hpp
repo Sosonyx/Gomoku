@@ -9,7 +9,8 @@
 #include "board/BoardConfig.hpp"
 #include "board/Board.hpp"
 
-#include "analysis/ScoringWeights.hpp"
+#include "board/ScoringWeights.hpp"
+
 
 struct MoveScore
 {

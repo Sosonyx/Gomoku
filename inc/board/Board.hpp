@@ -59,8 +59,8 @@ class Board
 
 		void	_updateNear(const Position pos, const int delta);
 
+		bool	_canBeCaptured(const Position pos) const;
 		bool	_makes2Free3(const Move move, const PlayerID _player)	const;
-		// Handle captures
 		void	_capture2(const Move move, const PlayerID _player, RestoreMoveInfo *pRMI = nullptr);
 	
 		void	_playStone(const Move move, const PlayerID player, RestoreMoveInfo *pRMI = nullptr);
@@ -75,7 +75,6 @@ class Board
 
 		bool	_checkWinner(const Position pos, const PlayerID player);
 
-		
 		inline bool	_setWinner(const Stone stone = Stone::NONE) {
 			_winner = stone;
 			_done = true;

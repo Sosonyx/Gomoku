@@ -1,6 +1,5 @@
 #include "board/Board.hpp"
 #include "game/Game.hpp"
-#include "analysis/LineView.hpp"
 #include "board/RestoreMoveInfo.hpp"
 
 #include <cstring>
@@ -48,21 +47,25 @@ bool	Board::_checkLastMoveWin(void) {
 	return (false);
 }
 
-// Check if we did a 5 that cannot be taken, if a 5 can be taken then store in in lastMoveWinner
 bool	Board::_checkWinBy5(const Position pos, const PlayerID player) {
 	bool	winCanBeCaptured = false;
 
-	for (auto i = 0; i < LineView::nDirection; ++i) {
-		const LineView	LV(*this, static_cast<LineView::Direction>(i), pos);
-
-		if (LV.isWin()) {
-			if (LV.winCanBeCaptured()) {
-				winCanBeCaptured = true;	// Check next turn
-			} else {
-				return (_setWinner(player));
+	// Retourne true si la victoire est sûre (non capturable) dans cette vue
+	auto safeWin = [&](const auto &view) -> bool {
+		if (!view.isWin(pos))
+			return (false);
+		for (const Position stone : view.getBreakableStonesWin(pos))
+			if (_canBeCaptured(stone)) {
+				winCanBeCaptured = true;	// à revérifier au prochain tour
+				return (false);
 			}
-		}
-	}
+		return (true);
+	};
+
+	if (safeWin(_bView_Horizontal) || safeWin(_bView_Vertical)
+		|| safeWin(_bView_PlusDiag) || safeWin(_bView_MinusDiag))
+		return (_setWinner(player));
+
 	if (winCanBeCaptured) {
 		_lastMoveWinner = toStone(player);
 		_lastMoveWinningPos = pos;
@@ -71,19 +74,22 @@ bool	Board::_checkWinBy5(const Position pos, const PlayerID player) {
 }
 
 bool	Board::_checkWinByCapture(void) {
-	{		// TODO: If can win by capture
-		if (_nCapture[toInt(PlayerID::P1)] >= nCaptureToWin)	return (_setWinner(PlayerID::P1));
-		if (_nCapture[toInt(PlayerID::P2)] >= nCaptureToWin)	return (_setWinner(PlayerID::P2));
-	}
+	if (_nCapture[toInt(PlayerID::P1)] >= nCaptureToWin)	return (_setWinner(PlayerID::P1));
+	if (_nCapture[toInt(PlayerID::P2)] >= nCaptureToWin)	return (_setWinner(PlayerID::P2));
 	return (_done);
 }
 
 
 bool	Board::_checkWinner(const Position pos, const PlayerID player) {
-	// Todo: add can win by capture to settings
-	// if can win by capture
 	_checkLastMoveWin() || _checkWinBy5(pos, player) || _checkWinByCapture();
 	return (_done);
+}
+
+bool	Board::_canBeCaptured(const Position pos) const {
+	if (!_settings.capture2)
+		return (false);
+	return (_bView_Horizontal.canBeCaptured(pos) || _bView_Vertical.canBeCaptured(pos)
+		|| _bView_PlusDiag.canBeCaptured(pos) || _bView_MinusDiag.canBeCaptured(pos));
 }
 
 void	Board::_capture2(const Position pos, const PlayerID player, RestoreMoveInfo *pRMI) {
@@ -259,16 +265,16 @@ void			Board::RestoreMove(const RestoreMoveInfo RMI)
 		const Move		move = RMI._move;
 		const Stone		stoneOther = getOther(stoneMove);
 
-		for (auto i = 0; i < LineView::nDirection; ++i) {
-			const StepDir::Direction	dir = static_cast<LineView::Direction>(i);
+		for (auto i = 0; i < StepDir::nDirection; ++i) {
+			const StepDir::Direction	dir = static_cast<StepDir::Direction>(i);
 			const StepDir	stepDir	= StepDir::DirectionVectors(dir);
 
-			if (RMI.captured(dir, LineView::DirSign::POSITIVE)) {
+			if (RMI.captured(dir, StepDir::DirectionSign::POSITIVE)) {
 				_placeStoneAt(move.x + stepDir.x, move.y + stepDir.y, stoneOther);			
 				_placeStoneAt(move.x + 2 * stepDir.x, move.y + 2 * stepDir.y, stoneOther);
 				--_nCapture[toInt(playerMove)];
 			}
-			if (RMI.captured(dir, LineView::DirSign::NEGATIVE)) {
+			if (RMI.captured(dir, StepDir::DirectionSign::NEGATIVE)) {
 				_placeStoneAt(move.x - stepDir.x, move.y - stepDir.y, stoneOther);			
 				_placeStoneAt(move.x - 2 * stepDir.x, move.y - 2 * stepDir.y, stoneOther);			
 				--_nCapture[toInt(playerMove)];
@@ -338,7 +344,6 @@ StaticVector<Move> &Board::generateAllMoves(StaticVector<Move> &allMoves) const 
 	}
 	return (allMoves);
 }
-
 
 StaticVector<Move> &Board::generateMoves(const PlayerID player, StaticVector<Move> &moves) const {
 	moves.empty();

@@ -12,7 +12,7 @@
 #define RED "\033[31m"
 #define RESET "\033[0m"
 
-// #define TEST
+#define TEST
 #ifdef TEST
 
 Stone	startGame(void) {
@@ -64,7 +64,6 @@ int	main(void)
 }
 
 #else
-
 int	main(void)
 {
 	return (Game::playGame());

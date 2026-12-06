@@ -1,7 +1,6 @@
 #pragma once
 
-// #include "analysis/LineView.hpp"
-#include "analysis/Direction.hpp"
+#include "board/Direction.hpp"
 #include "board/BoardConfig.hpp"
 #include "board/Move.hpp"
 
@@ -146,6 +145,36 @@ class BoardView {
 		bool	isFree3(Position pos)	const;
 		bool	isFree3(Position pos, PlayerID player)	const;
 
+		inline bool	canBeCaptured(Position pos) const {
+			const StoneAligment	allignAt = at(pos);
+
+			if ((allignAt.stone != Stone::P1 && allignAt.stone != Stone::P2) || allignAt.len != 2)
+				return (false);
+
+			const Stone	opp = getOther(allignAt.stone);
+			const Stone	nStone = atStep(pos, _stepToNextAlign(pos, allignAt.stone, -1)).stone;
+			const Stone	pStone = atStep(pos, _stepToNextAlign(pos, allignAt.stone,  1)).stone;
+
+			return ((nStone == opp && pStone == Stone::NONE) || (nStone == Stone::NONE && pStone == opp));
+		}
+
+		inline auto	getBreakableStonesWin(Position pos) const {
+			const StoneAligment	c = at(pos);
+			int					lo = 0, hi = 0;
+
+			if ((c.stone == Stone::P1 || c.stone == Stone::P2) && c.len >= BoardConfig::MinLenToWin) {
+				const int	first = _stepToNextAlign(pos, c.stone, -1) + 1;	// décalage de la 1re pierre du run
+				const int	len = c.len, win = BoardConfig::MinLenToWin;
+
+				lo = first + (len - win);
+				hi = first + win;											// exclu
+				if (lo >= hi)	lo = hi = 0;
+			}
+			return (std::views::iota(lo, hi) | std::views::transform([pos](int k) {
+				return (Position(static_cast<Move::size_t>(pos.x + DirectionVector.x * k),
+								static_cast<Move::size_t>(pos.y + DirectionVector.y * k)));
+			}));
+		}
 
 		friend inline std::ostream &operator<<(std::ostream &os, const BoardView<Dir> &view) {
 			auto _toBase36 = [](const unsigned n) noexcept -> char {

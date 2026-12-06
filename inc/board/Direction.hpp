@@ -3,9 +3,9 @@
 #include "board/BoardConfig.hpp"
 #include "board/Move.hpp"
 
-static constexpr uint8_t	nDirection = 4;
 
 struct StepDir {
+	static constexpr uint8_t	nDirection = 4;
 	using ssize_t = BoardConfig::ssize_t;
 
 	enum Direction: uint8_t {

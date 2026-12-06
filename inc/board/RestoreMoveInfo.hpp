@@ -2,8 +2,8 @@
 
 #include "board/Move.hpp"
 #include "board/Board.hpp"
+#include "board/BoardView.hpp"
 #include "core/Enums.hpp"
-#include "analysis/LineView.hpp"
 
 #include <iostream>
 #include <format>
@@ -24,9 +24,9 @@ class RestoreMoveInfo
 		uint8_t		_flagsCapture = 0x00;
 
 	private:
-		static constexpr inline uint8_t	_getMaskCapture(const LineView::Direction dir, const LineView::DirSign sign)
+		static constexpr inline uint8_t	_getMaskCapture(const StepDir::Direction dir, const StepDir::DirectionSign sign)
 		{
-			return ((0b1 << static_cast<uint8_t>(dir)) << ((sign == LineView::DirSign::NEGATIVE) ? 4 : 0));
+			return ((0b1 << static_cast<uint8_t>(dir)) << ((sign == StepDir::DirectionSign::NEGATIVE) ? 4 : 0));
 		}
 
 	public:
@@ -38,17 +38,17 @@ class RestoreMoveInfo
 		{	return (_flagsCapture != 0);	}
 
 		// Check if a direction and sign captured
-		inline bool	captured(const LineView::Direction dir, const LineView::DirSign sign) const
+		inline bool	captured(const StepDir::Direction dir, const StepDir::DirectionSign sign) const
 		{	return (_flagsCapture & _getMaskCapture(dir, sign));	}
 
 		// Add a capture direction and sign to the info
-		inline void	addCapture(const LineView::Direction dir, const LineView::DirSign sign)
+		inline void	addCapture(const StepDir::Direction dir, const StepDir::DirectionSign sign)
 		{	_flagsCapture |= _getMaskCapture(dir, sign);	}
 
 		inline friend std::ostream &operator<<(std::ostream &os, const RestoreMoveInfo &RMI)
 		{
-			using Direction = LineView::Direction;
-			using DirSign = LineView::DirSign;
+			using Direction = StepDir::Direction;
+			using DirSign = StepDir::DirectionSign;
 			os << std::format("RMI: [{}:{}], Captured: ", RMI._move.x, RMI._move.y);
 		
 			if (RMI.captured(Direction::HORIZONTAL, DirSign::POSITIVE))	os << "+Hor ";

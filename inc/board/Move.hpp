@@ -5,7 +5,7 @@
 #include <iostream>
 
 #include "board/BoardConfig.hpp"
-#include "analysis/Direction.hpp"
+#include "board/Direction.hpp"
 
 struct Move
 {

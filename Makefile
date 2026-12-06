@@ -7,10 +7,10 @@ SRC =  	main.cpp  \
 		board/BoardEval.cpp  \
 		game/Game.cpp	\
 		render/Render.cpp	\
-		analysis/LineView.cpp	\
-		analysis/SideView.cpp	\
 		MinMax.cpp\
 		MinMax/MinMax.cpp\
+# 		analysis/LineView.cpp	\
+# 		analysis/SideView.cpp	\
 
 D_SRC = src/
 
@@ -19,8 +19,8 @@ OBJ =  	$(addprefix $(D_BUILD), $(SRC:.cpp=.o))
 
 CPP =  c++
 FLAGS = -Wall -Wextra -Werror -std=c++23 -MMD
-OFLAGS =  -O3 -march=native
-# OFLAGS =  -O3 -march=native   -pg
+# OFLAGS =  -O3 -march=native -g
+OFLAGS =  -O3 -march=native   -pg
 INC = inc/
 SDL_LIBS = sdl2 SDL2_ttf SDL2_image
 IFLAGS =  $(addprefix -I, $(INC)) $(shell pkg-config --cflags $(SDL_LIBS))
@@ -40,7 +40,7 @@ $(OBJ): $(D_BUILD)%.o:	$(D_SRC)%.cpp
 	$(CPP) $(FLAGS) $(OFLAGS) $(IFLAGS) -c $< -o $@
 
 gprof:	$(NAME)
-	./$(NAME)
+	gprof ./$(NAME) >gprof.out
 	
 
 clean:
