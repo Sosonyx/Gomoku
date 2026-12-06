@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cstring>
 
 namespace {
 	struct MoveScore
@@ -11,24 +12,20 @@ namespace {
 	using Score = int64_t;	// Maybe use a better struct ? with the game result (tie win loss)
 	Move	move;
 	Score	score = 0;
-	// Store result (win loss tie)
 
 	MoveScore(void) noexcept :	move(Move::InvalidMove) {};
 	MoveScore(const Move &move) noexcept :	move(move) {};
-
-	// Add a comparator method for the score and result
-
-
-	// Method to get imediate score ?
 };
 
 namespace MinMax {
+	constexpr uint64_t			MaxDepth = 5;
 	constexpr int 				MaxSearchMoves[] = {10, 8, 6, 5, 4, 3};
 
 	constexpr MoveScore::Score	Inf = ScoringWeights::Win;
 
-	constexpr std::chrono::milliseconds	TimeLimit{450};
-	constexpr uint64_t					CheckEvery = 16;
+	// Garde fou en temps : au dela de TimeLimit la recherche en cours est abandonnee
+	constexpr std::chrono::milliseconds	TimeLimit{480};
+	constexpr uint64_t					CheckEvery = 16;  	// on ne lit l'horloge que tous les CheckEvery noeuds
 };
 
 using Clock = std::chrono::steady_clock;
@@ -36,10 +33,11 @@ using Clock = std::chrono::steady_clock;
 struct SearchClock {
 	Clock::time_point	deadline;
 	uint64_t			nodes = 0;
-	bool				abortable = false;
+	bool				abortable = false;	// faux pour la profondeur 1 : on veut toujours un coup
 	bool				timeUp = false;
 };
 SearchClock	g_clock;
+uint64_t	g_lastDepth = 0;
 
 	enum class Obvious { None, Win, Forced, Lost }; // Forced is when we have to play a move to avoid losing next turn
 
@@ -47,6 +45,7 @@ Obvious	checkObvious(Board &board, const PlayerID player, Move moves[], int &nMo
 {
 	const PlayerID	other = getOther(player);
 
+	// 1 un de mes coups gagne t il tout de suite ?
 	for (int i = 0; i < nMoves; ++i) {
 		const RestoreMoveInfo	rmi = board.RMI_playStone(moves[i], player);
 		const bool				wins = board.done() && board.getWinner() == toStone(player);
@@ -104,7 +103,7 @@ void	getOnlyGoodMovesToSearch(Board &board, const PlayerID player, Move moves[Bo
 
 		ranked[i].move = moves[i];
 
-		if (!board.done())								ranked[i].score = -board.evaluate(getOther(player));
+		if (!board.done())								ranked[i].score = -board.evaluate(getOther(player));	// apres mon coup, le trait est a l'adversaire
 		else if (board.getWinner() == toStone(player))	ranked[i].score = MinMax::Inf;
 		else if (board.getWinner() == Stone::NONE)		ranked[i].score = 0;
 		else											ranked[i].score = -MinMax::Inf;
@@ -171,7 +170,7 @@ MoveScore	negamax(Board &board, const PlayerID player, const uint64_t depth, con
 				best.score = -(MinMax::Inf - static_cast<MoveScore::Score>(movesSinceBeginning + 2));
 				return (best);
 			default:
-				break ;
+				break;
 		}
 	}
 
@@ -191,13 +190,13 @@ MoveScore	negamax(Board &board, const PlayerID player, const uint64_t depth, con
 			else if (winner == toStone(player))		score = winScore;
 			else									score = -winScore;
 		} else if (depth + 1 == maxDepth) {
-			score = -board.evaluate(getOther(player));
+			score = -board.evaluate(getOther(player));	// apres mon coup, le trait est a l'adversaire
 		} else {
 			score = -negamax(board, getOther(player), depth + 1, maxDepth, movesSinceBeginning + 1, -beta, -alpha).score; // Recursive call to negamax with the other player, alpha and beta are negated and swapped
 		}
 		board.RestoreMove(rmi);
 
-		if (g_clock.timeUp)
+		if (g_clock.timeUp)	// resultat partiel : on remonte sans rien garder
 			return (best);
 		if (score > best.score) {
 			best.score = score;
@@ -218,6 +217,7 @@ Move	getBestMove(Board boardCpy, PlayerID player, uint64_t maxDepth) {
 
 	g_clock = SearchClock{};
 	g_clock.deadline = Clock::now() + MinMax::TimeLimit;
+	g_lastDepth = 0;
 
 	Move	best = Move::InvalidMove;
 
@@ -226,10 +226,15 @@ Move	getBestMove(Board boardCpy, PlayerID player, uint64_t maxDepth) {
 		const MoveScore	r = negamax(boardCpy, player, 0, d, movesPlayed, -MinMax::Inf, MinMax::Inf);
 
 		if (g_clock.timeUp)
-			break ;
+			break;
 		best = r.move;
+		g_lastDepth = d;
 		if (r.score >= MinMax::Inf - 1000 || r.score <= -(MinMax::Inf - 1000))
-			break ;
+			break;
 	}
 	return (best);
+}
+
+uint64_t	getLastSearchDepth(void) {
+	return (g_lastDepth);
 }
