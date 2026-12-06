@@ -3,7 +3,7 @@
 #include <iostream>
 
 #include "board/BoardConfig.hpp"
-#include "analysis/Direction.hpp"
+#include "board/Direction.hpp"
 
 struct Move
 {
@@ -15,6 +15,12 @@ struct Move
 
 	friend constexpr bool	operator==(const Move &moveA, const Move &moveB) noexcept = default;
 	friend constexpr bool	operator!=(const Move &moveA, const Move &moveB) noexcept = default;
+
+	inline constexpr Move	&operator+=(const StepDir &stepdDir) {
+		x += stepdDir.x;
+		y += stepdDir.y;
+		return (*this);
+	}
 
 	static const Move	InvalidMove;
 

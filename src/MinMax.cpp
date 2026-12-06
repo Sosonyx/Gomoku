@@ -1,6 +1,7 @@
 #include "MinMax.hpp"
 #include "board/RestoreMoveInfo.hpp"
-#include "analysis/ScoringWeights.hpp"
+#include "board/ScoringWeights.hpp"
+
 
 #include <algorithm>
 #include <chrono>

@@ -1,5 +1,4 @@
 #include "game/Game.hpp"
-#include "analysis/LineView.hpp"
 #include "MinMax.hpp"
 
 #include "board/RestoreMoveInfo.hpp"

@@ -3,9 +3,9 @@
 #include "board/BoardConfig.hpp"
 #include "board/Move.hpp"
 
-static constexpr uint8_t	nDirection = 4;
 
 struct StepDir {
+	static constexpr uint8_t	nDirection = 4;
 	using ssize_t = BoardConfig::ssize_t;
 
 	enum Direction: uint8_t {
@@ -13,6 +13,11 @@ struct StepDir {
 		VERTICAL,
 		PLUS_DIAG,	// Line equation is: y = x	// Goes left-up to right-down because of screen coordinate system
 		MINUS_DIAG	// Line equation is: y = -x	// Goes left-down to right-up because of screen coordinate system
+	};
+
+	enum DirectionSign: uint8_t {
+		POSITIVE,
+		NEGATIVE,
 	};
 
 	ssize_t x;

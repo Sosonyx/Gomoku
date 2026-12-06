@@ -1,7 +1,7 @@
 #include "render/Render.hpp"
 #include "board/Board.hpp"
 #include "board/RestoreMoveInfo.hpp"
-#include "analysis/LineView.hpp"
+#include "board/Direction.hpp"
 
 #include <cstdio>
 #include <iostream>
@@ -437,12 +437,12 @@ void Render::renderCaptureAnimation(Board &board,
 {
     Move capturedStones[16];
     int capturedCount = 0;
-    for (int i = 0; i < LineView::nDirection; ++i) {
-        const auto direction = static_cast<LineView::Direction>(i);
+    for (int i = 0; i < StepDir::nDirection; ++i) {
+        const auto direction = static_cast<StepDir::Direction>(i);
         const StepDir step = StepDir::DirectionVectors(direction);
         for (int signIndex = 0; signIndex < 2; ++signIndex) {
             const auto sign = signIndex == 0
-                ? LineView::DirSign::NEGATIVE : LineView::DirSign::POSITIVE;
+                ? StepDir::DirectionSign::NEGATIVE : StepDir::DirectionSign::POSITIVE;
             if (!moveInfo.captured(direction, sign))
                 continue;
             const int signMultiplier = signIndex == 0 ? -1 : 1;

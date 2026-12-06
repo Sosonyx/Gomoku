@@ -1,10 +1,19 @@
 #include "board/Board.hpp"
 #include "game/Game.hpp"
-#include "analysis/LineView.hpp"
 #include "board/RestoreMoveInfo.hpp"
 
 #include <cstring>
+#include <cassert>
 #include <stdexcept>
+
+Board::Board(void)
+:	_lastMoveWinner(Stone::NONE),
+	_lastMoveWinningPos(Position(0, 0)),
+	_settings(Settings())
+{
+	std::memset(_board, static_cast<uint8_t>(Stone::NONE), sizeof(_board));
+	std::memset(_near, 0, sizeof(_near));
+}
 
 Board::Board(const Settings &settings)
 :	_lastMoveWinner(Stone::NONE),
@@ -19,12 +28,10 @@ Stone	Board::_positionHas5(const Position pos) const {
 	if (getStoneAt(pos) == Stone::NONE)
 		return (Stone::NONE);
 
-	for (auto i = 0; i < LineView::nDirection; ++i) {
-		LineView	LV(*this, static_cast<LineView::Direction>(i), pos);
-		
-		if (LV.isWin())
-			return (getStoneAt(pos));
-	}
+	
+	if (_bView_Horizontal.isWin(pos) || _bView_Vertical.isWin(pos)
+			|| _bView_MinusDiag.isWin(pos) || _bView_PlusDiag.isWin(pos))
+		return (getStoneAt(pos));
 	return (Stone::NONE);
 }
 
@@ -41,22 +48,27 @@ bool	Board::_checkLastMoveWin(void) {
 	return (false);
 }
 
-// Check if we did a 5 that cannot be taken, if a 5 can be taken then store in in lastMoveWinner
 bool	Board::_checkWinBy5(const Position pos, const PlayerID player) {
 	bool	winCanBeCaptured = false;
 
-	for (auto i = 0; i < LineView::nDirection; ++i) {
-		const LineView	LV(*this, static_cast<LineView::Direction>(i), pos);
-
-		if (LV.isWin()) {
-			if (_settings.capture2 && LV.winCanBeCaptured()) {
+	// Returns true if the win is safe (cannot be captured) in this view
+	auto safeWin = [&](const auto &view) -> bool {
+		if (!view.isWin(pos))
+			return (false);
+		for (const Position stone : view.getBreakableStonesWin(pos))
+			if (_settings.capture2 && _canBeCaptured(stone)) {
 				winCanBeCaptured = true;	// Check next turn
-			} else {
-				_winningPos = pos;
-				return (_setWinner(player));
+				return (false);
 			}
-		}
+		return (true);
+	};
+
+	if (safeWin(_bView_Horizontal) || safeWin(_bView_Vertical)
+		|| safeWin(_bView_PlusDiag) || safeWin(_bView_MinusDiag)) {
+		_winningPos = pos;
+		return (_setWinner(player));
 	}
+
 	if (winCanBeCaptured) {
 		_lastMoveWinner = toStone(player);
 		_lastMoveWinningPos = pos;
@@ -65,47 +77,100 @@ bool	Board::_checkWinBy5(const Position pos, const PlayerID player) {
 }
 
 bool	Board::_checkWinByCapture(void) {
-	{		// TODO: If can win by capture
-		if (_nCapture[toInt(PlayerID::P1)] >= nCaptureToWin)	return (_setWinner(PlayerID::P1));
-		if (_nCapture[toInt(PlayerID::P2)] >= nCaptureToWin)	return (_setWinner(PlayerID::P2));
-	}
+	if (_nCapture[toInt(PlayerID::P1)] >= nCaptureToWin)	return (_setWinner(PlayerID::P1));
+	if (_nCapture[toInt(PlayerID::P2)] >= nCaptureToWin)	return (_setWinner(PlayerID::P2));
 	return (_done);
 }
 
 
 bool	Board::_checkWinner(const Position pos, const PlayerID player) {
-	// Todo: add can win by capture to settings
-	// if can win by capture
 	_checkLastMoveWin() || _checkWinBy5(pos, player) || _checkWinByCapture();
 	return (_done);
+}
+
+bool	Board::_canBeCaptured(const Position pos) const {
+	if (!_settings.capture2)
+		return (false);
+	return (_bView_Horizontal.canBeCaptured(pos) || _bView_Vertical.canBeCaptured(pos)
+		|| _bView_PlusDiag.canBeCaptured(pos) || _bView_MinusDiag.canBeCaptured(pos));
 }
 
 void	Board::_capture2(const Position pos, const PlayerID player, RestoreMoveInfo *pRMI) {
 	if (!_settings.capture2)	return ;
 	
-	for (auto i = 0; i < LineView::nDirection; ++i) {
-		const LineView::Direction	dir = static_cast<LineView::Direction>(i);
-		const LineView	LV(*this, dir, pos);
+	if (_bView_Horizontal.makesCapture2(StepDir::POSITIVE, pos)) {
+		constexpr const StepDir	&stepDir = _bView_Horizontal.DirectionVector;
 	
-		auto nView = LV.getViewNegative();
-		auto pView = LV.getViewPositive();
+		++_nCapture[toInt(player)];
+		_placeStoneAt(pos + stepDir, Stone::NONE);			
+		_placeStoneAt(pos + stepDir * 2, Stone::NONE);			
+		if (pRMI != nullptr)
+			pRMI->addCapture(_bView_Horizontal.BVDirection, StepDir::POSITIVE);
+	}
+	if (_bView_Horizontal.makesCapture2(StepDir::NEGATIVE, pos)) {
+		constexpr const StepDir	&stepDir = _bView_Horizontal.DirectionVector;
+	
+		++_nCapture[toInt(player)];
+		_placeStoneAt(pos + -stepDir, Stone::NONE);			
+		_placeStoneAt(pos + -stepDir * 2, Stone::NONE);			
+		if (pRMI != nullptr)
+			pRMI->addCapture(_bView_Horizontal.BVDirection, StepDir::NEGATIVE);
+	}
 
-		if (nView.makesCapture2(player)) {
-			const StepDir	stepDirN = -LV.getStepDir();
+	if (_bView_Vertical.makesCapture2(StepDir::POSITIVE, pos)) {
+		constexpr const StepDir	&stepDir = _bView_Vertical.DirectionVector;
+	
+		++_nCapture[toInt(player)];
+		_placeStoneAt(pos + stepDir, Stone::NONE);			
+		_placeStoneAt(pos + stepDir * 2, Stone::NONE);			
+		if (pRMI != nullptr)
+			pRMI->addCapture(_bView_Vertical.BVDirection, StepDir::POSITIVE);
+	}
+	if (_bView_Vertical.makesCapture2(StepDir::NEGATIVE, pos)) {
+		constexpr const StepDir	&stepDir = _bView_Vertical.DirectionVector;
+	
+		++_nCapture[toInt(player)];
+		_placeStoneAt(pos + -stepDir, Stone::NONE);			
+		_placeStoneAt(pos + -stepDir * 2, Stone::NONE);			
+		if (pRMI != nullptr)
+			pRMI->addCapture(_bView_Vertical.BVDirection, StepDir::NEGATIVE);
+	}
 
-			++_nCapture[toInt(player)];
-			_placeStoneAt(pos.x + stepDirN.x, pos.y + stepDirN.y, Stone::NONE);			
-			_placeStoneAt(pos.x + 2 * stepDirN.x, pos.y + 2 * stepDirN.y, Stone::NONE);
-			if (pRMI != nullptr)	pRMI->addCapture(dir, LineView::DirectionSign::NEGATIVE);
-		}
-		if (pView.makesCapture2(player)) {
-			const StepDir	stepDirP = LV.getStepDir();
-			
-			++_nCapture[toInt(player)];
-			_placeStoneAt(pos.x + stepDirP.x, pos.y + stepDirP.y, Stone::NONE);			
-			_placeStoneAt(pos.x + 2 * stepDirP.x, pos.y + 2 * stepDirP.y, Stone::NONE);			
-			if (pRMI != nullptr)	pRMI->addCapture(dir, LineView::DirectionSign::POSITIVE);
-		}
+	if (_bView_MinusDiag.makesCapture2(StepDir::POSITIVE, pos)) {
+		constexpr const StepDir	&stepDir = _bView_MinusDiag.DirectionVector;
+	
+		++_nCapture[toInt(player)];
+		_placeStoneAt(pos + stepDir, Stone::NONE);			
+		_placeStoneAt(pos + stepDir * 2, Stone::NONE);			
+		if (pRMI != nullptr)
+			pRMI->addCapture(_bView_MinusDiag.BVDirection, StepDir::POSITIVE);
+	}
+	if (_bView_MinusDiag.makesCapture2(StepDir::NEGATIVE, pos)) {
+		constexpr const StepDir	&stepDir = _bView_MinusDiag.DirectionVector;
+	
+		++_nCapture[toInt(player)];
+		_placeStoneAt(pos + -stepDir, Stone::NONE);			
+		_placeStoneAt(pos + -stepDir * 2, Stone::NONE);			
+		if (pRMI != nullptr)
+			pRMI->addCapture(_bView_MinusDiag.BVDirection, StepDir::NEGATIVE);
+	}
+	if (_bView_PlusDiag.makesCapture2(StepDir::POSITIVE, pos)) {
+		constexpr const StepDir	&stepDir = _bView_PlusDiag.DirectionVector;
+	
+		++_nCapture[toInt(player)];
+		_placeStoneAt(pos + stepDir, Stone::NONE);			
+		_placeStoneAt(pos + stepDir * 2, Stone::NONE);			
+		if (pRMI != nullptr)
+			pRMI->addCapture(_bView_PlusDiag.BVDirection, StepDir::POSITIVE);
+	}
+	if (_bView_PlusDiag.makesCapture2(StepDir::NEGATIVE, pos)) {
+		constexpr const StepDir	&stepDir = _bView_PlusDiag.DirectionVector;
+	
+		++_nCapture[toInt(player)];
+		_placeStoneAt(pos + -stepDir, Stone::NONE);			
+		_placeStoneAt(pos + -stepDir * 2, Stone::NONE);			
+		if (pRMI != nullptr)
+			pRMI->addCapture(_bView_PlusDiag.BVDirection, StepDir::NEGATIVE);
 	}
 }
 
@@ -113,15 +178,27 @@ bool	Board::_makes2Free3(const Move move, const PlayerID player) const {
 	constexpr uint16_t	maxFree3 = 2;
 	uint16_t			nFree3 = 0;
 
-	for (auto i = 0; i < LineView::nDirection; ++i) {
-		const LineView	LV(*this, static_cast<LineView::Direction>(i), move, player);
+	if (_bView_Horizontal.isFree4OrWin(move, player) || _bView_Vertical.isFree4OrWin(move, player)
+		|| _bView_MinusDiag.isFree4OrWin(move, player) || _bView_PlusDiag.isFree4OrWin(move, player))
+		return (false);
 
-		if (LV.isFree4() || LV.isWin())	// If move makes a free win
-			return (false);
-		if (nFree3 < maxFree3 && LV.isFree3())
-			++nFree3;
+	if (_bView_Horizontal.isFree3(move, player)) {
+		++nFree3;
+		if (nFree3 >= maxFree3)	return (true);
 	}
-	return (nFree3 >= maxFree3);
+	if (_bView_Vertical.isFree3(move, player)) {
+		++nFree3;
+		if (nFree3 >= maxFree3)	return (true);
+	}
+	if (_bView_MinusDiag.isFree3(move, player)) {
+		++nFree3;
+		if (nFree3 >= maxFree3)	return (true);
+	}
+	if (_bView_PlusDiag.isFree3(move, player)) {
+		++nFree3;
+		if (nFree3 >= maxFree3)	return (true);
+	}
+	return (false);
 }
 
 bool	Board::isMoveLegal(const Move move, const PlayerID player) const {
@@ -192,17 +269,16 @@ void			Board::RestoreMove(const RestoreMoveInfo RMI)
 		const Move		move = RMI._move;
 		const Stone		stoneOther = getOther(stoneMove);
 
-		for (auto i = 0; i < LineView::nDirection; ++i) {
-			const StepDir::Direction	dir = static_cast<LineView::Direction>(i);
+		for (auto i = 0; i < StepDir::nDirection; ++i) {
+			const StepDir::Direction	dir = static_cast<StepDir::Direction>(i);
 			const StepDir	stepDir	= StepDir::DirectionVectors(dir);
 
-			if (RMI.captured(dir, LineView::DirSign::POSITIVE)) {
+			if (RMI.captured(dir, StepDir::DirectionSign::POSITIVE)) {
 				_placeStoneAt(move.x + stepDir.x, move.y + stepDir.y, stoneOther);			
 				_placeStoneAt(move.x + 2 * stepDir.x, move.y + 2 * stepDir.y, stoneOther);
 				--_nCapture[toInt(playerMove)];
 			}
-
-			if (RMI.captured(dir, LineView::DirSign::NEGATIVE)) {
+			if (RMI.captured(dir, StepDir::DirectionSign::NEGATIVE)) {
 				_placeStoneAt(move.x - stepDir.x, move.y - stepDir.y, stoneOther);			
 				_placeStoneAt(move.x - 2 * stepDir.x, move.y - 2 * stepDir.y, stoneOther);			
 				--_nCapture[toInt(playerMove)];
@@ -218,7 +294,7 @@ std::array<Move, Board::MinLenToWin> Board::getWinningLine(void) const
 	if (_winningPos == Move::InvalidMove || _winner == Stone::NONE)
 		return (line);
 
-	for (uint8_t iDir = 0; iDir < LineView::nDirection; ++iDir) {
+	for (uint8_t iDir = 0; iDir < StepDir::nDirection; ++iDir) {
 		const StepDir step = StepDir::DirectionVectors(
 			static_cast<StepDir::Direction>(iDir));
 		int startX = _winningPos.x;
