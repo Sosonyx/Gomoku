@@ -42,7 +42,7 @@ Score	groupScore(const int len, const int openEnds, const bool hasMove) {
 	}
 	if (!hasMove)
 		return (base);
-	return (base * (open ? ScoringWeights::TraitOpen[len] : ScoringWeights::TraitHalf[len]));	// bonus du trait
+	return (base * (open ? ScoringWeights::TraitOpen[len] : ScoringWeights::TraitHalf[len]));
 }
 
 Score	alignmentsScore(const Board::BoardArr<Stone> &grid, const Stone me, const bool hasMove) {
@@ -81,9 +81,6 @@ Score	alignmentsScore(const Board::BoardArr<Stone> &grid, const Stone me, const 
 }
 
 }	// namespace
-// Score is ALIGNMENTS_SCORE + CAPTURE_SCORE - ALIGNMENTS_SCORE_OTHER - CAPTURE_SCORE_OTHER
-// `player` est le joueur QUI A LE TRAIT (c'est a lui de jouer) : ses alignements recoivent le facteur du trait.
-// Attention : apres que X vient de jouer, le trait est a l'adversaire -> utiliser -evaluate(getOther(X)).
 std::int64_t	Board::evaluate(const PlayerID player) const {
 	const PlayerID	other = getOther(player);
 	const size_t	maxCapture = nCaptureToWin;

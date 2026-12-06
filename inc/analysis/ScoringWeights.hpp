@@ -23,15 +23,8 @@ namespace ScoringWeights {
     constexpr ScoreType HalfBlocked2 = 100;
     constexpr ScoreType HalfBlocked1 = 7;
 
-    // Facteur du trait : multiplie le score des alignements du joueur qui a LE TRAIT (c'est a lui de jouer).
-    // Idee : une ouverte de 3 avec le trait devient une ouverte de 4 au prochain coup, un 4 avec le trait gagne tout de suite.
-    // Indice = longueur de l'alignement (1..4). 1 = pas de bonus. Les alignements de l'adversaire ne sont jamais multiplies.
-    // Valeurs mesurees en duels (profondeur 4 et 6, 120 parties chacune, contre les memes poids sans facteur) :
-    //   Free3 x3 + HalfBlocked4 x3 : 48-42 (prof 4) et 49-38 (prof 6)  -> retenu, petit gain
-    //   Free3 x10 : 46-45 ; Free2 x2 : 37-53 ; HalfBlocked3 x2 : 31-50 ; ensemble 3/50/2/3 : 27-71  -> trop fort, a eviter
-    // La recherche voit deja "3 ouvert + trait -> 4 ouvert" a 2 plies : un facteur trop grand fait double emploi.
-    inline constexpr ScoreType TraitOpen[5]    = {1, 1, 1, 3, 1};	// ouvert des deux cotes
-    inline constexpr ScoreType TraitHalf[5]    = {1, 1, 1, 1, 3};	// ouvert d'un seul cote
+    inline constexpr ScoreType TraitOpen[5]    = {1, 1, 1, 3, 1};	// we multiply by 3 only if its a open 3 and its our turn
+    inline constexpr ScoreType TraitHalf[5]    = {1, 1, 1, 1, 3};	// half 4 and its our turn
 
     // Capture score
     inline constexpr ScoreType CaptureScore[BoardConfig::nCaptureToWin + 1] = {
