@@ -32,7 +32,6 @@ Stone	Game::_startGame() {
 				board.getCapture(PlayerID::P1), board.getCapture(PlayerID::P2));
 		}
 		if (move == Move::InvalidMove) {
-			//handle invalid move if there is ones
 			continue; // temporary, just to test the loop
 		}
 		board.playStone(move, turn);
