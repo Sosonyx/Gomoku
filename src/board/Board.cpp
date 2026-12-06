@@ -4,7 +4,17 @@
 #include "board/RestoreMoveInfo.hpp"
 
 #include <cstring>
+#include <cassert>
 #include <stdexcept>
+
+Board::Board(void)
+:	_lastMoveWinner(Stone::NONE),
+	_lastMoveWinningPos(Position(0, 0)),
+	_settings(Settings())
+{
+	std::memset(_board, static_cast<uint8_t>(Stone::NONE), sizeof(_board));
+	std::memset(_near, 0, sizeof(_near));
+}
 
 Board::Board(const Settings &settings)
 :	_lastMoveWinner(Stone::NONE),
@@ -159,16 +169,27 @@ bool	Board::_makes2Free3(const Move move, const PlayerID player) const {
 	constexpr uint16_t	maxFree3 = 2;
 	uint16_t			nFree3 = 0;
 
-	
-	for (auto i = 0; i < LineView::nDirection; ++i) {
-		const LineView	LV(*this, static_cast<LineView::Direction>(i), move, player);
+	if (_bView_Horizontal.isFree4OrWin(move, player) || _bView_Vertical.isFree4OrWin(move, player)
+		|| _bView_MinusDiag.isFree4OrWin(move, player) || _bView_PlusDiag.isFree4OrWin(move, player))
+		return (false);
 
-		if (LV.isFree4() || LV.isWin())	// If move makes a free win
-			return (false);
-		if (nFree3 < maxFree3 && LV.isFree3())
-			++nFree3;
+	if (_bView_Horizontal.isFree3(move, player)) {
+		++nFree3;
+		if (nFree3 >= maxFree3)	return (true);
 	}
-	return (nFree3 >= maxFree3);
+	if (_bView_Vertical.isFree3(move, player)) {
+		++nFree3;
+		if (nFree3 >= maxFree3)	return (true);
+	}
+	if (_bView_MinusDiag.isFree3(move, player)) {
+		++nFree3;
+		if (nFree3 >= maxFree3)	return (true);
+	}
+	if (_bView_PlusDiag.isFree3(move, player)) {
+		++nFree3;
+		if (nFree3 >= maxFree3)	return (true);
+	}
+	return (false);
 }
 
 bool	Board::isMoveLegal(const Move move, const PlayerID player) const {

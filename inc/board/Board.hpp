@@ -115,7 +115,7 @@ class Board
 		}
 
 	public:
-		Board(void) = default;
+		Board(void);
 		Board(const Settings &settings);
 		Board(const Board &other) = default;
 

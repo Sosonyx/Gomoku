@@ -12,11 +12,14 @@
 #define RED "\033[31m"
 #define RESET "\033[0m"
 
-#define TEST
+// #define TEST
 #ifdef TEST
 
 Stone	startGame(void) {
 	Settings	settings;
+	settings.free3 = true;
+	settings.capture2 = true;
+	settings.gameMode = GameMode::Normal;
 	Board		board(settings);
 	PlayerID	turn = PlayerID::P1;
 	double		lastMoveTime = 0.0;
@@ -62,8 +65,8 @@ int	main(void)
 
 #else
 
-// int	main(void)
-// {
-// 	return (Game::playGame());
-// }
+int	main(void)
+{
+	return (Game::playGame());
+}
 #endif
