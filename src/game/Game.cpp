@@ -54,9 +54,9 @@ Stone	Game::_startGame() {
 		if (turn == PlayerID::P1)	turn = PlayerID::P2;
 		else						turn = PlayerID::P1;
 	}
-	_render.renderGame(board, lastPlayer, lastMoveTime, board.getCapture(PlayerID::P1), board.getCapture(PlayerID::P2));
-
-	return (board.getWinner());
+	const Stone winner = board.getWinner();
+	_render.renderVictory(board, winner, lastPlayer, lastMoveTime);
+	return (winner);
 }
 
 void	Game::_undoLastTurn(Board &board, std::vector<RestoreMoveInfo> &history, PlayerID &turn,
@@ -95,14 +95,22 @@ bool	Game::_menu() {
 					return (false);
 				else if (_render.isExitButton(event.button.x, event.button.y))
 					return (true);
-				else if (_render.isPlayerButton(PlayerID::P1, event.button.x, event.button.y))
-					_players[0] = _players[0] == PlayerType::AI ? PlayerType::HUMAN : PlayerType::AI;
-				else if (_render.isPlayerButton(PlayerID::P2, event.button.x, event.button.y))
-					_players[1] = _players[1] == PlayerType::AI	? PlayerType::HUMAN : PlayerType::AI;
-				else if (_render.isCaptureButton(event.button.x, event.button.y))
-					_settings.capture2 = !_settings.capture2;
-				else if (_render.isFreeThreeButton(event.button.x, event.button.y))
-					_settings.free3 = !_settings.free3;
+				else if (_render.isPlayerButton(PlayerID::P1, PlayerType::HUMAN, event.button.x, event.button.y))
+					_players[0] = PlayerType::HUMAN;
+				else if (_render.isPlayerButton(PlayerID::P1, PlayerType::AI, event.button.x, event.button.y))
+					_players[0] = PlayerType::AI;
+				else if (_render.isPlayerButton(PlayerID::P2, PlayerType::HUMAN, event.button.x, event.button.y))
+					_players[1] = PlayerType::HUMAN;
+				else if (_render.isPlayerButton(PlayerID::P2, PlayerType::AI, event.button.x, event.button.y))
+					_players[1] = PlayerType::AI;
+				else if (_render.isCaptureButton(true, event.button.x, event.button.y))
+					_settings.capture2 = true;
+				else if (_render.isCaptureButton(false, event.button.x, event.button.y))
+					_settings.capture2 = false;
+				else if (_render.isFreeThreeButton(true, event.button.x, event.button.y))
+					_settings.free3 = true;
+				else if (_render.isFreeThreeButton(false, event.button.x, event.button.y))
+					_settings.free3 = false;
 				else if (_render.isDifficultyButton(AIDifficulty::Easy, event.button.x, event.button.y))
 					_settings.aiDifficulty = AIDifficulty::Easy;
 				else if (_render.isDifficultyButton(AIDifficulty::Medium, event.button.x, event.button.y))

@@ -37,13 +37,16 @@ class Render
 		void renderMenu(PlayerType player1, PlayerType player2, AIDifficulty difficulty,
 			bool capturesOn, bool freeThreesOn);
 		void renderGame(Board &board, PlayerID player, double moveTime,
-			uint16_t player1Captures, uint16_t player2Captures);
+			uint16_t player1Captures, uint16_t player2Captures,
+			bool present = true);
+		void renderVictory(Board &board, Stone winner, PlayerID lastPlayer,
+			double moveTime);
 		bool isStartButton(int x, int y) const;
 		bool isExitButton(int x, int y) const;
-		bool isPlayerButton(PlayerID player, int x, int y) const;
+		bool isPlayerButton(PlayerID player, PlayerType type, int x, int y) const;
 		bool isDifficultyButton(AIDifficulty difficulty, int x, int y) const;
-		bool isCaptureButton(int x, int y) const;
-		bool isFreeThreeButton(int x, int y) const;
+		bool isCaptureButton(bool enabled, int x, int y) const;
+		bool isFreeThreeButton(bool enabled, int x, int y) const;
 		Move detectPlayerMove(Board &board, PlayerID player,
 			PlayerID lastPlayer, double moveTime,
 			uint16_t player1Captures, uint16_t player2Captures,

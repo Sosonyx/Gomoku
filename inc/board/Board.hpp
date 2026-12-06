@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <stdexcept>
 #include <iostream>
+#include <array>
 
 #include "core/Enums.hpp"
 #include "board/BoardConfig.hpp"
@@ -41,6 +42,7 @@ class Board
 
 		Stone	_winner = Stone::NONE;
 		bool	_done = false;
+		Move	_winningPos = Move::InvalidMove;
 
 		Settings	_settings = Settings();
 
@@ -128,6 +130,7 @@ class Board
 		}
 
 		inline bool	done(void)	const {	return (_done);	}
+		inline bool	capturesEnabled(void) const {	return (_settings.capture2);	}
 		inline uint64_t	getTurnCount(void) const {
 			return (static_cast<uint64_t>(_nStone[0]) + _nStone[1]
 				+ 2 * (static_cast<uint64_t>(_nCapture[0]) + _nCapture[1]));
@@ -138,6 +141,7 @@ class Board
 				throw (std::runtime_error("GetWinner call when Board is not done"));
 			return (_winner);
 		}
+		std::array<Move, MinLenToWin> getWinningLine(void) const;
 
 		uint16_t getCapture(PlayerID player) const;
 		std::int64_t evaluate(PlayerID player) const;

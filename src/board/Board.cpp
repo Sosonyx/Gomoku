@@ -33,6 +33,7 @@ bool	Board::_checkLastMoveWin(void) {
 	if (_lastMoveWinner != Stone::NONE) {	// If last turn was winning for the other
 		Stone checkAgain = _positionHas5(_lastMoveWinningPos);
 		if (_lastMoveWinner == checkAgain) {	// Check again the winner position
+			_winningPos = _lastMoveWinningPos;
 			return (_setWinner(_lastMoveWinner));
 		}
 		_lastMoveWinner = Stone::NONE;
@@ -51,6 +52,7 @@ bool	Board::_checkWinBy5(const Position pos, const PlayerID player) {
 			if (LV.winCanBeCaptured()) {
 				winCanBeCaptured = true;	// Check next turn
 			} else {
+				_winningPos = pos;
 				return (_setWinner(player));
 			}
 		}
@@ -183,6 +185,7 @@ void			Board::RestoreMove(const RestoreMoveInfo RMI)
 
 	_winner = Stone::NONE;
 	_done = false;
+	_winningPos = Move::InvalidMove;
 
 	if (RMI.captured())
 	{
@@ -198,6 +201,7 @@ void			Board::RestoreMove(const RestoreMoveInfo RMI)
 				_placeStoneAt(move.x + 2 * stepDir.x, move.y + 2 * stepDir.y, stoneOther);
 				--_nCapture[toInt(playerMove)];
 			}
+
 			if (RMI.captured(dir, LineView::DirSign::NEGATIVE)) {
 				_placeStoneAt(move.x - stepDir.x, move.y - stepDir.y, stoneOther);			
 				_placeStoneAt(move.x - 2 * stepDir.x, move.y - 2 * stepDir.y, stoneOther);			
@@ -205,6 +209,56 @@ void			Board::RestoreMove(const RestoreMoveInfo RMI)
 			}
 		}
 	}
+}
+
+std::array<Move, Board::MinLenToWin> Board::getWinningLine(void) const
+{
+	std::array<Move, Board::MinLenToWin> line;
+	line.fill(Move::InvalidMove);
+	if (_winningPos == Move::InvalidMove || _winner == Stone::NONE)
+		return (line);
+
+	for (uint8_t iDir = 0; iDir < LineView::nDirection; ++iDir) {
+		const StepDir step = StepDir::DirectionVectors(
+			static_cast<StepDir::Direction>(iDir));
+		int startX = _winningPos.x;
+		int startY = _winningPos.y;
+		const int dx = static_cast<int>(step.x);
+		const int dy = static_cast<int>(step.y);
+		while (startX - dx >= 0 && startX - dx < BoardSize
+			&& startY - dy >= 0 && startY - dy < BoardSize
+			&& _board[startX - dx][startY - dy] == _winner) {
+			startX -= dx;
+			startY -= dy;
+		}
+
+		int length = 0;
+		int winningIndex = 0;
+		int x = startX;
+		int y = startY;
+		while (x >= 0 && x < BoardSize && y >= 0 && y < BoardSize
+			&& _board[x][y] == _winner) {
+			if (x == _winningPos.x && y == _winningPos.y)
+				winningIndex = length;
+			++length;
+			x += dx;
+			y += dy;
+		}
+		if (length < MinLenToWin)
+			continue;
+
+		int firstIndex = winningIndex - (MinLenToWin - 1);
+		if (firstIndex < 0)
+			firstIndex = 0;
+		if (firstIndex > length - MinLenToWin)
+			firstIndex = length - MinLenToWin;
+		for (int i = 0; i < MinLenToWin; ++i) {
+			line[i] = Move(static_cast<Board::size_t>(startX + dx * (firstIndex + i)),
+				static_cast<Board::size_t>(startY + dy * (firstIndex + i)));
+		}
+		return (line);
+	}
+	return (line);
 }
 
 uint16_t Board::getCapture(PlayerID player) const {

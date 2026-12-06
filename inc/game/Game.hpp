@@ -19,7 +19,7 @@ class Game {
 		Render	&_render;
 
 		Settings	_settings;
-		PlayerType	_players[2] = {PlayerType::AI, PlayerType::AI};
+		PlayerType	_players[2] = {PlayerType::HUMAN, PlayerType::HUMAN};
 
 	private:
 		Game(Render &render);

@@ -254,25 +254,31 @@ void Render::renderMenu(PlayerType player1, PlayerType player2, AIDifficulty dif
     renderText("PLAY", 350, 340, 36);
     renderText("EXIT", 350, 510, 36);
 
-    roundedBoxRGBA(this->_renderer, 150, 620, 550, 720, 20,
-        205, 185, 155, 255);
-    renderText(capturesOn ? "CAPTURES: ON" : "CAPTURES: OFF", 350, 670, 30);
-    roundedBoxRGBA(this->_renderer, 150, 740, 550, 840, 20,
-        205, 185, 155, 255);
-    renderText(freeThreesOn ? "FREE-THREES: ON" : "FREE-THREES: OFF", 350, 790, 30);
+    const auto renderChoice = [this](const char *label, int left, int top,
+        int width, int height, bool selected, int textSize) {
+        roundedBoxRGBA(this->_renderer, left, top, left + width, top + height, 12,
+            selected ? 194 : 225, selected ? 137 : 205,
+            selected ? 75 : 180, 255);
+        renderText(label, left + width / 2, top + height / 2, textSize);
+    };
 
-    roundedBoxRGBA(this->_renderer, 800, 280, 1300, 440, 20,
-        225, 205, 180, 255);
-    roundedBoxRGBA(this->_renderer, 800, 480, 1300, 640, 20,
-        205, 185, 155, 255);
-    renderText("PLAYER 1", 930, 330, 30);
-    renderText(player1 == PlayerType::AI ? "AI" : "HUMAN", 1150, 390, 36);
-    renderText("PLAYER 2", 930, 530, 30);
-    renderText(player2 == PlayerType::AI ? "AI" : "HUMAN", 1150, 590, 36);
-
-    roundedBoxRGBA(this->_renderer, 760, 680, 1360, 890, 20,
+    roundedBoxRGBA(this->_renderer, 760, 280, 1360, 460, 20,
         76, 45, 24, 255);
-    renderText("AI DIFFICULTY", 1060, 720, 30, lightText);
+    renderText("PLAYERS", 1060, 305, 28, lightText);
+    renderText("PLAYER 1", 850, 360, 22, lightText);
+    renderText("PLAYER 2", 850, 425, 22, lightText);
+    renderChoice("HUMAN", 960, 335, 145, 50,
+        player1 == PlayerType::HUMAN, 20);
+    renderChoice("AI", 1120, 335, 145, 50,
+        player1 == PlayerType::AI, 20);
+    renderChoice("HUMAN", 960, 400, 145, 50,
+        player2 == PlayerType::HUMAN, 20);
+    renderChoice("AI", 1120, 400, 145, 50,
+        player2 == PlayerType::AI, 20);
+
+    roundedBoxRGBA(this->_renderer, 760, 480, 1360, 650, 20,
+        76, 45, 24, 255);
+    renderText("AI DIFFICULTY", 1060, 505, 28, lightText);
 
     const AIDifficulty difficulties[] = {
         AIDifficulty::Easy, AIDifficulty::Medium, AIDifficulty::Hard
@@ -280,12 +286,19 @@ void Render::renderMenu(PlayerType player1, PlayerType player2, AIDifficulty dif
     const char *difficultyNames[] = {"EASY", "MEDIUM", "HARD"};
     for (int i = 0; i < 3; ++i) {
         const int left = 790 + i * 180;
-        const bool selected = difficulty == difficulties[i];
-        roundedBoxRGBA(this->_renderer, left, 755, left + 160, 835, 12,
-            selected ? 194 : 225, selected ? 137 : 205,
-            selected ? 75 : 180, 255);
-        renderText(difficultyNames[i], left + 80, 795, 24);
+        renderChoice(difficultyNames[i], left, 530, 160, 70,
+            difficulty == difficulties[i], 22);
     }
+
+    roundedBoxRGBA(this->_renderer, 760, 670, 1360, 910, 20,
+        76, 45, 24, 255);
+    renderText("GAME RULES", 1060, 695, 28, lightText);
+    renderText("CAPTURES", 930, 760, 22, lightText);
+    renderText("FREE-THREES", 930, 850, 22, lightText);
+    renderChoice("ON", 1050, 725, 110, 70, capturesOn, 22);
+    renderChoice("OFF", 1175, 725, 110, 70, !capturesOn, 22);
+    renderChoice("ON", 1050, 815, 110, 70, freeThreesOn, 22);
+    renderChoice("OFF", 1175, 815, 110, 70, !freeThreesOn, 22);
 
     SDL_RenderPresent(this->_renderer);
 }
@@ -300,11 +313,11 @@ bool Render::isExitButton(int x, int y) const
     return (x >= 150 && x <= 550 && y >= 450 && y <= 570);
 }
 
-bool Render::isPlayerButton(PlayerID player, int x, int y) const
+bool Render::isPlayerButton(PlayerID player, PlayerType type, int x, int y) const
 {
-    if (player == PlayerID::P1)
-        return (x >= 800 && x <= 1300 && y >= 280 && y <= 440);
-    return (x >= 800 && x <= 1300 && y >= 480 && y <= 640);
+    const int left = type == PlayerType::HUMAN ? 960 : 1120;
+    const int top = player == PlayerID::P1 ? 335 : 400;
+    return (x >= left && x <= left + 145 && y >= top && y <= top + 50);
 }
 
 bool Render::isDifficultyButton(AIDifficulty difficulty, int x, int y) const
@@ -314,17 +327,19 @@ bool Render::isDifficultyButton(AIDifficulty difficulty, int x, int y) const
         left += 180;
     else if (difficulty == AIDifficulty::Hard)
         left += 360;
-    return (x >= left && x <= left + 160 && y >= 755 && y <= 835);
+    return (x >= left && x <= left + 160 && y >= 530 && y <= 600);
 }
 
-bool Render::isCaptureButton(int x, int y) const
+bool Render::isCaptureButton(bool enabled, int x, int y) const
 {
-    return (x >= 150 && x <= 550 && y >= 620 && y <= 720);
+    const int left = enabled ? 1050 : 1175;
+    return (x >= left && x <= left + 110 && y >= 725 && y <= 795);
 }
 
-bool Render::isFreeThreeButton(int x, int y) const
+bool Render::isFreeThreeButton(bool enabled, int x, int y) const
 {
-    return (x >= 150 && x <= 550 && y >= 740 && y <= 840);
+    const int left = enabled ? 1050 : 1175;
+    return (x >= left && x <= left + 110 && y >= 815 && y <= 885);
 }
 
 Move Render::pixelToGrid(int x, int y) const
@@ -338,6 +353,58 @@ Move Render::pixelToGrid(int x, int y) const
         || gridY >= Board::BoardSize)
         return Move::InvalidMove;
     return Move(static_cast<Board::size_t>(gridX), static_cast<Board::size_t>(gridY));
+}
+
+void Render::renderVictory(Board &board, Stone winner, PlayerID lastPlayer,
+    double moveTime)
+{
+    const auto winningLine = board.getWinningLine();
+    const SDL_Color lightText{255, 255, 255, 255};
+    SDL_Event event;
+
+    while (true) {
+        while (SDL_PollEvent(&event)) {
+            if (event.type == SDL_QUIT)
+                exit(0);
+            if (event.type == SDL_KEYDOWN && event.key.keysym.sym == SDLK_ESCAPE)
+                return;
+            if (event.type == SDL_MOUSEBUTTONDOWN
+                && event.button.button == SDL_BUTTON_LEFT
+                && event.button.x >= 1080 && event.button.x <= 1320
+                && event.button.y >= 410 && event.button.y <= 480)
+                return;
+        }
+
+        renderGame(board, lastPlayer, moveTime, board.getCapture(PlayerID::P1),
+            board.getCapture(PlayerID::P2), false);
+        const int pulse = static_cast<int>((SDL_GetTicks() / 100) % 10);
+        for (const Move &move : winningLine) {
+            if (move == Move::InvalidMove)
+                continue;
+            const int centerX = GridHorizontalMargin + (move.x + 1) * GridSpacing;
+            const int centerY = GridVerticalMargin + (move.y + 1) * GridSpacing;
+            aacircleRGBA(this->_renderer, centerX, centerY,
+                StoneSize / 2 + 5 + pulse, 255, 220, 40, 255);
+            aacircleRGBA(this->_renderer, centerX, centerY,
+                StoneSize / 2 + 9 + pulse, 255, 170, 20, 180);
+            aacircleRGBA(this->_renderer, centerX, centerY,
+                StoneSize / 2 + 13 + pulse, 255, 235, 100, 100);
+        }
+
+        roundedBoxRGBA(this->_renderer, 1060, 280, 1340, 390, 18,
+            76, 45, 24, 245);
+        if (winner == Stone::NONE) {
+            renderText("DRAW", 1200, 335, 36, lightText);
+        } else {
+            renderText(winner == Stone::P1 ? "PLAYER 1 WINS!" : "PLAYER 2 WINS!",
+                1200, 335, 27, lightText);
+        }
+        roundedBoxRGBA(this->_renderer, 1080, 410, 1320, 480, 14,
+            194, 137, 75, 255);
+        renderText("RETURN TO MENU", 1200, 445, 20);
+        SDL_RenderPresent(this->_renderer);
+        SDL_Delay(16);
+    }
 }
 
 Move Render::detectPlayerMove(Board &board, PlayerID player,
@@ -401,7 +468,7 @@ Move Render::detectPlayerMove(Board &board, PlayerID player,
 }
 
 void Render::renderGame(Board &board, PlayerID player, double moveTime,
-    uint16_t player1Captures, uint16_t player2Captures)
+    uint16_t player1Captures, uint16_t player2Captures, bool present)
 {
     if (!this->_renderer || !this->_window) {
         std::cerr << "Renderer or window not initialized." << std::endl;
@@ -446,19 +513,22 @@ void Render::renderGame(Board &board, PlayerID player, double moveTime,
         : SDL_Color{200, 0, 0, 255};
     renderText(timeText, 1200, 850, 34, timeColor);
 
-    roundedBoxRGBA(this->_renderer, 1050, 520, 1350, 680, 20,
-        205, 185, 155, 255);
-    renderText("CAPTURES", 1200, 565, 26);
-    filledCircleRGBA(this->_renderer, 1095, 625, 16, 235, 232, 220, 255);
-    filledCircleRGBA(this->_renderer, 1235, 625, 16, 12, 12, 14, 255);
-    char player1CapturesText[8];
-    char player2CapturesText[8];
-    std::snprintf(player1CapturesText, sizeof(player1CapturesText), "%u",
-        player1Captures);
-    std::snprintf(player2CapturesText, sizeof(player2CapturesText), "%u",
-        player2Captures);
-    renderText(player1CapturesText, 1140, 625, 30);
-    renderText(player2CapturesText, 1280, 625, 30);
+    if (board.capturesEnabled()) {
+        roundedBoxRGBA(this->_renderer, 1050, 520, 1350, 680, 20,
+            205, 185, 155, 255);
+        renderText("CAPTURES", 1200, 565, 26);
+        filledCircleRGBA(this->_renderer, 1095, 625, 16, 235, 232, 220, 255);
+        filledCircleRGBA(this->_renderer, 1235, 625, 16, 12, 12, 14, 255);
+        char player1CapturesText[8];
+        char player2CapturesText[8];
+        std::snprintf(player1CapturesText, sizeof(player1CapturesText), "%u",
+            player1Captures);
+        std::snprintf(player2CapturesText, sizeof(player2CapturesText), "%u",
+            player2Captures);
+        renderText(player1CapturesText, 1140, 625, 30);
+        renderText(player2CapturesText, 1280, 625, 30);
+    }
 
-    SDL_RenderPresent(this->_renderer);
+    if (present)
+        SDL_RenderPresent(this->_renderer);
 }
