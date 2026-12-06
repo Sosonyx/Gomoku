@@ -225,6 +225,8 @@ MoveScore	negamax(Board &board, const PlayerID player, const uint64_t depth, con
 Move	getBestMove(Board boardCpy, PlayerID player, uint64_t maxDepth) {
 	// Approfondissement iteratif : profondeur 1, 2, ... maxDepth. On garde le coup du dernier niveau TERMINE.
 	// Un niveau interrompu par le temps est jete (resultat partiel non fiable).
+	const uint64_t	movesPlayed = boardCpy.getTurnCount();	// vrai numero de coup : "gagner au coup N" est compte depuis le debut de la partie
+
 	g_clock = SearchClock{};
 	g_clock.deadline = Clock::now() + MinMax::TimeLimit;
 	g_lastDepth = 0;
@@ -233,7 +235,7 @@ Move	getBestMove(Board boardCpy, PlayerID player, uint64_t maxDepth) {
 
 	for (uint64_t d = 1; d <= maxDepth; ++d) {
 		g_clock.abortable = (d > 1);
-		const MoveScore	r = negamax(boardCpy, player, 0, d, 0, -MinMax::Inf, MinMax::Inf);
+		const MoveScore	r = negamax(boardCpy, player, 0, d, movesPlayed, -MinMax::Inf, MinMax::Inf);
 
 		if (g_clock.timeUp)
 			break ;
