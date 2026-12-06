@@ -20,6 +20,12 @@ struct Move
 	friend constexpr bool	operator==(const Move &moveA, const Move &moveB) noexcept = default;
 	friend constexpr bool	operator!=(const Move &moveA, const Move &moveB) noexcept = default;
 
+	inline constexpr Move	&operator+=(const StepDir &stepdDir) {
+		x += stepdDir.x;
+		y += stepdDir.y;
+		return (*this);
+	}
+
 	static const Move	InvalidMove;
 
 	static constexpr auto	AllMoves(void) noexcept {

@@ -19,24 +19,11 @@ Stone	Board::_positionHas5(const Position pos) const {
 	if (getStoneAt(pos) == Stone::NONE)
 		return (Stone::NONE);
 
-	for (auto i = 0; i < LineView::nDirection; ++i) {
-		LineView	LV(*this, static_cast<LineView::Direction>(i), pos);
-		
-		if (LV.isWin())
-			return (getStoneAt(pos));
-	}
-	return (Stone::NONE);
-}
-
-void	Board::_iterOnWinPosition(void) {
-	static constexpr size_t	IndexToCheckByCol[MinLenToWin] = {4, 1, 3, 0, 2};	// HardCoded ? care if MinLenToWin is changed
-
-	for (auto x = 0; x < BoardSize; ++x) {
-		for (auto y = IndexToCheckByCol[x % Board::MinLenToWin]; y < BoardSize; y += Board::MinLenToWin) {
-			playStone(Position(x, y), PlayerID::P1);
-		}
-	}
 	
+	if (_bView_Horizontal.isWin(pos) || _bView_Vertical.isWin(pos)
+			|| _bView_MinusDiag.isWin(pos) || _bView_PlusDiag.isWin(pos))
+		return (getStoneAt(pos));
+	return (Stone::NONE);
 }
 
 // Check if we took the 5 aligned from previous play
@@ -172,6 +159,7 @@ bool	Board::_makes2Free3(const Move move, const PlayerID player) const {
 	constexpr uint16_t	maxFree3 = 2;
 	uint16_t			nFree3 = 0;
 
+	
 	for (auto i = 0; i < LineView::nDirection; ++i) {
 		const LineView	LV(*this, static_cast<LineView::Direction>(i), move, player);
 

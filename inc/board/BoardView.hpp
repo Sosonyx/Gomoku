@@ -15,6 +15,10 @@ struct StoneAligment {
 	bool	operator==(const StoneAligment &) const = default;
 };
 
+static_assert(sizeof(StoneAligment) == 2);
+static_assert(std::is_trivially_copyable_v<StoneAligment>);
+
+
 template <StepDir::Direction Dir>
 class BoardView {
 	public:
@@ -55,6 +59,24 @@ class BoardView {
 		inline StoneAligment	at(const Position pos) const {
 			return (_arr[pos.x + 1][pos.y + 1]);
 		}
+
+		// Get The next position in a direction that is not of stone type, starting at pos
+		constexpr inline ssize_t	_stepToNextAlign(const Position start, Stone stone, ssize_t dirSign) const {
+			ssize_t	step = dirSign;
+			
+			while (atStep(start, step).stone == stone)
+				step += dirSign;
+			return (step);
+		}
+		// Get The next position in a direction that is not of stone type, starting at pos
+		constexpr inline ssize_t	_stepToNextAlign(const Position start, Stone stone, DirectionSign dirSign) const {
+			return (_stepToNextAlign(start, stone, static_cast<ssize_t>((dirSign == DirSign::POSITIVE) ? 1 : -1)));
+		}
+
+		// pStep is the number of step until the next allignment , nStep is the same in the other dirSign
+		// Needs to be called twice with pStep and nStep inverted to check the mirror matches
+		bool	_MakesFree3(const Position pos, const ssize_t pStep, const ssize_t nStep,
+				const Stone pStone, const size_t groupLen) const;
 
 
 	public:
@@ -97,6 +119,33 @@ class BoardView {
 
 		bool makesCapture2(DirSign dirSign, Position pos, PlayerID player) const;
 		bool makesCapture2(DirSign dirSign, Position pos) const;
+
+		// Is a position a win (move is already played)
+		inline bool	isWin(Position pos) const {
+			if (at(pos).stone == Stone::NONE)
+				return (false);
+			return (at(pos).len >= BoardConfig::MinLenToWin);
+		}
+		// Is a position a win if this player plays here
+		inline bool	isWin(Position pos, PlayerID player) const {
+			if (at(pos).stone != Stone::NONE)
+				return (false);
+			return (getCreated(pos, player) >= BoardConfig::MinLenToWin);
+		}
+
+		inline bool	isFree4OrWin(Position pos) const {
+			return (isWin(pos) || isFree4(pos));
+		}
+		inline bool	isFree4OrWin(Position pos, PlayerID player) const {
+			return (isWin(pos, player) || isFree4(pos, player));
+		}
+
+		bool	isFree4(Position pos)	const;
+		bool	isFree4(Position pos, PlayerID player)	const;
+		
+		bool	isFree3(Position pos)	const;
+		bool	isFree3(Position pos, PlayerID player)	const;
+
 
 		friend inline std::ostream &operator<<(std::ostream &os, const BoardView<Dir> &view) {
 			auto _toBase36 = [](const unsigned n) noexcept -> char {

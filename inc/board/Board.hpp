@@ -69,8 +69,6 @@ class Board
 		Stone	_positionHas5(const size_t x, const size_t y) const
 		{	return (_positionHas5(Position(x, y)));	};
 
-		void	_iterOnWinPosition(void);
-
 		bool	_checkLastMoveWin(void);
 		bool	_checkWinBy5(const Position pos, const PlayerID player);
 		bool	_checkWinByCapture(void);

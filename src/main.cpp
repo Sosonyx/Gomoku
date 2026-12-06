@@ -62,11 +62,8 @@ int	main(void)
 
 #else
 
-
-int	main(void)
-{
-
-
-	return (Game::playGame());
-}
+// int	main(void)
+// {
+// 	return (Game::playGame());
+// }
 #endif
