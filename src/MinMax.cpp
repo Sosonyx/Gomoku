@@ -117,11 +117,11 @@ void	getOnlyGoodMovesToSearch(Board &board, const PlayerID player, Move moves[Bo
 	});
 
 	// Only take the not losing moves
-	nMoves = std::count_if(ranked, ranked + keep, [](const MoveScore &ref) -> bool { return (ref.score >= 0); });
-	if (!nMoves)
-		nMoves = keep;
+	// nMoves = std::count_if(ranked, ranked + keep, [](const MoveScore &ref) -> bool { return (ref.score >= 0); });
+	// if (!nMoves)
+	// 	nMoves = keep;
 
-	for (int i = 0; i < nMoves; ++i)
+	for (int i = 0; i < keep; ++i)
 		moves[i] = ranked[i].move;
 }
 

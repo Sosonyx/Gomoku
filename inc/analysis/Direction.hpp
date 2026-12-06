@@ -15,6 +15,11 @@ struct StepDir {
 		MINUS_DIAG	// Line equation is: y = -x	// Goes left-down to right-up because of screen coordinate system
 	};
 
+	enum DirectionSign: uint8_t {
+		POSITIVE,
+		NEGATIVE,
+	};
+
 	ssize_t x;
 	ssize_t y;
 

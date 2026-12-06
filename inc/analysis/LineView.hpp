@@ -16,13 +16,8 @@ class LineView {
 		using	size_t = Board::size_t;
 
 		using	Direction = StepDir::Direction;
-	
-		enum DirectionSign: uint8_t {
-			POSITIVE,
-			NEGATIVE,
-		};
-
-		using DirSign = LineView::DirectionSign;
+		using	DirectionSign = StepDir::DirectionSign;
+		using	DirSign = StepDir::DirectionSign;
 	
 		static constexpr uint8_t	nViewDirection = 2;
 		static constexpr uint8_t	nDirection = 4;
