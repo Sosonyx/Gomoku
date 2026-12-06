@@ -50,6 +50,8 @@ Stone	Game::_startGame() {
 		const auto moveEnd = std::chrono::steady_clock::now();
 		lastMoveTime = std::chrono::duration<double>(moveEnd - moveStart).count();
 		lastPlayer = turn;
+		if (history.back().captured())
+			_render.renderCaptureAnimation(board, history.back(), lastMoveTime);
 
 		if (turn == PlayerID::P1)	turn = PlayerID::P2;
 		else						turn = PlayerID::P1;

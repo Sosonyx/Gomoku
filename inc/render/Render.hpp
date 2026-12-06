@@ -7,6 +7,8 @@
 #include "core/Enums.hpp"
 #include "game/Settings.hpp"
 
+class RestoreMoveInfo;
+
 class Render
 {
 	private:
@@ -41,6 +43,8 @@ class Render
 			uint16_t player1Captures, uint16_t player2Captures,
 			bool present = true);
 		void renderVictory(Board &board, Stone winner, PlayerID lastPlayer,
+			double moveTime);
+		void renderCaptureAnimation(Board &board, const RestoreMoveInfo &moveInfo,
 			double moveTime);
 		bool isStartButton(int x, int y) const;
 		bool isExitButton(int x, int y) const;

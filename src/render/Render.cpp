@@ -1,5 +1,7 @@
 #include "render/Render.hpp"
 #include "board/Board.hpp"
+#include "board/RestoreMoveInfo.hpp"
+#include "analysis/LineView.hpp"
 
 #include <cstdio>
 #include <iostream>
@@ -137,6 +139,21 @@ void Render::renderGrid()
         SDL_RenderDrawLine(this->_renderer, GridHorizontalMargin, coordinateY,
             GridHorizontalMargin + GridLineLen, coordinateY);
     }
+
+    const int outerStarPoints[] = {3, static_cast<int>(Board::BoardSize) - 4};
+    const int center = static_cast<int>(Board::BoardSize) / 2;
+    for (const int x : outerStarPoints) {
+        for (const int y : outerStarPoints) {
+            filledCircleRGBA(this->_renderer,
+                GridHorizontalMargin + (x + 1) * GridSpacing,
+                GridVerticalMargin + (y + 1) * GridSpacing,
+                5, 76, 45, 24, 255);
+        }
+    }
+    filledCircleRGBA(this->_renderer,
+        GridHorizontalMargin + (center + 1) * GridSpacing,
+        GridVerticalMargin + (center + 1) * GridSpacing,
+        3, 120, 85, 55, 180);
 }
 
 void Render::renderStone(int x, int y, Stone stone, bool preview)
@@ -415,6 +432,77 @@ void Render::renderVictory(Board &board, Stone winner, PlayerID lastPlayer,
     }
 }
 
+void Render::renderCaptureAnimation(Board &board,
+    const RestoreMoveInfo &moveInfo, double moveTime)
+{
+    Move capturedStones[16];
+    int capturedCount = 0;
+    for (int i = 0; i < LineView::nDirection; ++i) {
+        const auto direction = static_cast<LineView::Direction>(i);
+        const StepDir step = StepDir::DirectionVectors(direction);
+        for (int signIndex = 0; signIndex < 2; ++signIndex) {
+            const auto sign = signIndex == 0
+                ? LineView::DirSign::NEGATIVE : LineView::DirSign::POSITIVE;
+            if (!moveInfo.captured(direction, sign))
+                continue;
+            const int signMultiplier = signIndex == 0 ? -1 : 1;
+            for (int distance = 1; distance <= 2; ++distance) {
+                capturedStones[capturedCount++] = Move(
+                    static_cast<Board::size_t>(moveInfo._move.x
+                        + signMultiplier * step.x * distance),
+                    static_cast<Board::size_t>(moveInfo._move.y
+                        + signMultiplier * step.y * distance));
+            }
+        }
+    }
+
+    const Uint32 animationDuration = 450;
+    const Uint32 startTime = SDL_GetTicks();
+    SDL_Event event;
+    while (true) {
+        while (SDL_PollEvent(&event)) {
+            if (event.type == SDL_QUIT
+                || (event.type == SDL_KEYDOWN
+                    && event.key.keysym.sym == SDLK_ESCAPE))
+                exit(0);
+        }
+
+        const Uint32 elapsed = SDL_GetTicks() - startTime;
+        if (elapsed >= animationDuration)
+            break;
+        const float progress = static_cast<float>(elapsed) / animationDuration;
+        const Uint8 alpha = static_cast<Uint8>(255 * (1.0f - progress));
+        renderGame(board, moveInfo._player, moveTime,
+            board.getCapture(PlayerID::P1), board.getCapture(PlayerID::P2), false);
+
+        for (int i = 0; i < capturedCount; ++i) {
+            const int centerX = GridHorizontalMargin
+                + (capturedStones[i].x + 1) * GridSpacing;
+            const int centerY = GridVerticalMargin
+                + (capturedStones[i].y + 1) * GridSpacing;
+            int radius = StoneSize / 2
+                - static_cast<int>(progress * (StoneSize / 2 - 4));
+            if (radius < 4)
+                radius = 4;
+            const Stone capturedStone = getOther(toStone(moveInfo._player));
+            const Uint8 red = capturedStone == Stone::P1 ? 235 : 12;
+            const Uint8 green = capturedStone == Stone::P1 ? 232 : 12;
+            const Uint8 blue = capturedStone == Stone::P1 ? 220 : 14;
+            filledCircleRGBA(this->_renderer, centerX, centerY, radius,
+                red, green, blue, alpha);
+            aacircleRGBA(this->_renderer, centerX, centerY, radius + 5,
+                255, 135, 35, alpha);
+        }
+
+        const int moveX = GridHorizontalMargin + (moveInfo._move.x + 1) * GridSpacing;
+        const int moveY = GridVerticalMargin + (moveInfo._move.y + 1) * GridSpacing;
+        aacircleRGBA(this->_renderer, moveX, moveY, StoneSize / 2 + 10,
+            255, 205, 70, alpha);
+        SDL_RenderPresent(this->_renderer);
+        SDL_Delay(16);
+    }
+}
+
 Move Render::detectPlayerMove(Board &board, PlayerID player,
     PlayerID lastPlayer, double moveTime,
     uint16_t player1Captures, uint16_t player2Captures,
@@ -496,8 +584,12 @@ void Render::renderGame(Board &board, PlayerID player, double moveTime,
         renderStone(_hintMove.x, _hintMove.y, _hintStone, true);
         const int hintX = GridHorizontalMargin + (_hintMove.x + 1) * GridSpacing;
         const int hintY = GridVerticalMargin + (_hintMove.y + 1) * GridSpacing;
-        aacircleRGBA(this->_renderer, hintX, hintY, StoneSize / 2 + 4, 30, 160, 60, 255);
-        aacircleRGBA(this->_renderer, hintX, hintY, StoneSize / 2 + 5, 30, 160, 60, 255);
+        aacircleRGBA(this->_renderer, hintX, hintY, StoneSize / 2 + 4,
+            70, 180, 255, 255);
+        aacircleRGBA(this->_renderer, hintX, hintY, StoneSize / 2 + 8,
+            40, 130, 255, 180);
+        aacircleRGBA(this->_renderer, hintX, hintY, StoneSize / 2 + 12,
+            100, 220, 255, 100);
     }
 
     if (_showHelp)
