@@ -49,7 +49,7 @@ bool	Board::_checkWinBy5(const Position pos, const PlayerID player) {
 		const LineView	LV(*this, static_cast<LineView::Direction>(i), pos);
 
 		if (LV.isWin()) {
-			if (LV.winCanBeCaptured()) {
+			if (_settings.capture2 && LV.winCanBeCaptured()) {
 				winCanBeCaptured = true;	// Check next turn
 			} else {
 				_winningPos = pos;

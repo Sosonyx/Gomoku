@@ -18,6 +18,7 @@ class Render
 		Move			_hoveredMove;
 		bool			_hoveredMoveLegal;
 		Stone			_hoveredStone;
+		bool			_showHelp = true;
 		Move			_hintMove = Move::InvalidMove;
 		Stone			_hintStone = Stone::NONE;
 			

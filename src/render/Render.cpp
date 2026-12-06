@@ -362,17 +362,25 @@ void Render::renderVictory(Board &board, Stone winner, PlayerID lastPlayer,
     const SDL_Color lightText{255, 255, 255, 255};
     SDL_Event event;
 
+    _hoveredMoveLegal = false;
+    _hintMove = Move::InvalidMove;
+    _showHelp = false;
+
     while (true) {
         while (SDL_PollEvent(&event)) {
             if (event.type == SDL_QUIT)
                 exit(0);
-            if (event.type == SDL_KEYDOWN && event.key.keysym.sym == SDLK_ESCAPE)
+            if (event.type == SDL_KEYDOWN && event.key.keysym.sym == SDLK_ESCAPE) {
+                _showHelp = true;
                 return;
+            }
             if (event.type == SDL_MOUSEBUTTONDOWN
                 && event.button.button == SDL_BUTTON_LEFT
                 && event.button.x >= 1080 && event.button.x <= 1320
-                && event.button.y >= 410 && event.button.y <= 480)
+                && event.button.y >= 330 && event.button.y <= 400) {
+                _showHelp = true;
                 return;
+            }
         }
 
         renderGame(board, lastPlayer, moveTime, board.getCapture(PlayerID::P1),
@@ -391,17 +399,17 @@ void Render::renderVictory(Board &board, Stone winner, PlayerID lastPlayer,
                 StoneSize / 2 + 13 + pulse, 255, 235, 100, 100);
         }
 
-        roundedBoxRGBA(this->_renderer, 1060, 280, 1340, 390, 18,
+        roundedBoxRGBA(this->_renderer, 1060, 200, 1340, 310, 18,
             76, 45, 24, 245);
         if (winner == Stone::NONE) {
-            renderText("DRAW", 1200, 335, 36, lightText);
+            renderText("DRAW", 1200, 255, 36, lightText);
         } else {
             renderText(winner == Stone::P1 ? "PLAYER 1 WINS!" : "PLAYER 2 WINS!",
-                1200, 335, 27, lightText);
+                1200, 255, 27, lightText);
         }
-        roundedBoxRGBA(this->_renderer, 1080, 410, 1320, 480, 14,
+        roundedBoxRGBA(this->_renderer, 1080, 330, 1320, 400, 14,
             194, 137, 75, 255);
-        renderText("RETURN TO MENU", 1200, 445, 20);
+        renderText("RETURN TO MENU", 1200, 365, 20);
         SDL_RenderPresent(this->_renderer);
         SDL_Delay(16);
     }
@@ -455,10 +463,12 @@ Move Render::detectPlayerMove(Board &board, PlayerID player,
                 if (move == _hoveredMove) {
                     if (_hoveredMoveLegal) {
                         _hintMove = Move::InvalidMove;
+                        _hoveredMoveLegal = false;
                         return move;
                     }
                 } else if (move != Move::InvalidMove && board.isMoveLegal(move, player)) {
                     _hintMove = Move::InvalidMove;
+                    _hoveredMoveLegal = false;
                     return move;
                 }
             }
@@ -490,7 +500,8 @@ void Render::renderGame(Board &board, PlayerID player, double moveTime,
         aacircleRGBA(this->_renderer, hintX, hintY, StoneSize / 2 + 5, 30, 160, 60, 255);
     }
 
-    renderText("H: HINT   U: UNDO", 1200, 480, 22, SDL_Color{255, 255, 255, 255});
+    if (_showHelp)
+        renderText("H: HINT   U: UNDO", 1200, 480, 22, SDL_Color{255, 255, 255, 255});
 
     roundedBoxRGBA(this->_renderer, 1050, 700, 1350, 900, 20,
         225, 205, 180, 255);
