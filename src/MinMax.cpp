@@ -116,12 +116,6 @@ void	getOnlyGoodMovesToSearch(Board &board, const PlayerID player, Move moves[Bo
 	std::partial_sort(ranked, ranked + keep, ranked + nMoves, [](const MoveScore &left, const MoveScore &right) { // Sort by score descending
 			return (left.score > right.score);
 	});
-
-	// Only take the not losing moves
-	nMoves = std::count_if(ranked, ranked + keep, [](const MoveScore &ref) -> bool { return (ref.score >= 0); });
-	if (!nMoves)
-		nMoves = keep;
-
 	for (int i = 0; i < nMoves; ++i)
 		moves[i] = ranked[i].move;
 }
