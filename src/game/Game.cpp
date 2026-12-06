@@ -14,6 +14,12 @@ Stone	Game::_startGame() {
 	double	lastMoveTime = 0.0;
 
 	while (!board.done()) {
+		SDL_Event	event;
+
+		while (SDL_PollEvent(&event)) {
+			if (event.type == SDL_QUIT || (event.type == SDL_KEYDOWN && event.key.keysym.sym == SDLK_ESCAPE))
+				exit(0);
+		}
 		_render.renderGame(board, lastPlayer, lastMoveTime,
 			board.getCapture(PlayerID::P1), board.getCapture(PlayerID::P2));
 
