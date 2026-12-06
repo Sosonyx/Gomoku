@@ -36,9 +36,9 @@ namespace
 }
 
 Render::Render()
-    : _renderer(nullptr), _window(nullptr), _texture(nullptr), _surface(nullptr),
-      _font(nullptr), _hoveredMove(Move::InvalidMove), _hoveredMoveLegal(false),
-      _hoveredStone(Stone::NONE)
+    :   _renderer(nullptr), _window(nullptr), _texture(nullptr), _surface(nullptr),
+        _font(nullptr), _hoveredMove(Move::InvalidMove), _hoveredMoveLegal(false),
+        _hoveredStone(Stone::NONE)
 {}
 
 Render::~Render()
