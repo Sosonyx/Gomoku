@@ -4,13 +4,11 @@ SRC =  	main.cpp  \
 		board/Move.cpp  \
 		board/Board.cpp  \
 		board/BoardDebug.cpp  \
-		board/BoardEval.cpp  \
 		game/Game.cpp	\
 		render/Render.cpp	\
 		MinMax.cpp\
-		MinMax/MinMax.cpp\
-# 		analysis/LineView.cpp	\
-# 		analysis/SideView.cpp	\
+		MinMax/MinMax.cpp	\
+		board/BoardEval.cpp  
 
 D_SRC = src/
 
@@ -19,8 +17,7 @@ OBJ =  	$(addprefix $(D_BUILD), $(SRC:.cpp=.o))
 
 CPP =  c++
 FLAGS = -Wall -Wextra -Werror -std=c++23 -MMD
-# OFLAGS =  -O3 -march=native -g
-OFLAGS =  -O3 -march=native   -pg
+OFLAGS =  -O3 -march=native
 INC = inc/
 SDL_LIBS = sdl2 SDL2_ttf SDL2_image
 IFLAGS =  $(addprefix -I, $(INC)) $(shell pkg-config --cflags $(SDL_LIBS))

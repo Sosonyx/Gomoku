@@ -203,6 +203,28 @@ class BoardView {
 		}
 		return (os);
 	}
+	
+		template <typename F>
+		inline void	forEachRun(F &&f) const {
+			for (int x = 0; x < BoardConfig::BoardSize; ++x) {
+				for (int y = 0; y < BoardConfig::BoardSize; ++y) {
+					const Position		pos(static_cast<Move::size_t>(x), static_cast<Move::size_t>(y));
+					const StoneAligment	c = at(pos);
+
+					if (c.stone != Stone::P1 && c.stone != Stone::P2)
+						continue ;
+
+					const StoneAligment	b = atStep(pos, -1);
+					if (b.stone == c.stone)							// pas le début du run
+						continue ;
+
+					const StoneAligment	a = atStep(pos, c.len);		// case juste après le run
+					f(c.stone, static_cast<int>(c.len),
+						(b.stone == Stone::NONE) ? static_cast<int>(b.len) : 0,
+						(a.stone == Stone::NONE) ? static_cast<int>(a.len) : 0);
+				}
+			}
+		}
 };
 
 #include "BoardView.tpp"
