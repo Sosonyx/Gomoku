@@ -5,12 +5,15 @@
 #include "board/RestoreMoveInfo.hpp"
 
 #include <chrono>
+#include <functional>
+#include <vector>
 
 Stone	Game::_startGame() {
 	Board		board(_settings);
 	PlayerID	turn = PlayerID::P1;
 	PlayerID	lastPlayer = PlayerID::P1;
 	double	lastMoveTime = 0.0;
+	std::vector<RestoreMoveInfo>	history;
 
 	while (!board.done()) {
 		SDL_Event	event;
@@ -27,13 +30,22 @@ Stone	Game::_startGame() {
 		if (_players[toInt(turn)] == PlayerType::AI) {
 			move = getBestMove(board, turn, static_cast<uint64_t>(_settings.aiDifficulty)); // AI move generation
 		} else {
+			bool	undo = false;
+			const std::function<Move(void)>	suggest = [&]() {
+				return (getBestMove(board, turn, static_cast<uint64_t>(_settings.aiDifficulty)));
+			};
+
 			move = _render.detectPlayerMove(board, turn, lastPlayer, lastMoveTime, // Human move detection
-				board.getCapture(PlayerID::P1), board.getCapture(PlayerID::P2));
+				board.getCapture(PlayerID::P1), board.getCapture(PlayerID::P2), suggest, undo);
+			if (undo) {
+				_undoLastTurn(board, history, turn, lastPlayer, lastMoveTime);
+				continue;
+			}
 		}
 		if (move == Move::InvalidMove) {
 			continue;
 		}
-		board.playStone(move, turn); // Play the move on the board
+		history.push_back(board.RMI_playStone(move, turn)); // Play the move on the board
 
 		const auto moveEnd = std::chrono::steady_clock::now();
 		lastMoveTime = std::chrono::duration<double>(moveEnd - moveStart).count();
@@ -47,12 +59,33 @@ Stone	Game::_startGame() {
 	return (board.getWinner());
 }
 
+void	Game::_undoLastTurn(Board &board, std::vector<RestoreMoveInfo> &history, PlayerID &turn,
+							PlayerID &lastPlayer, double &lastMoveTime) {
+	bool	humanMoved = false;
+
+	for (const RestoreMoveInfo &info : history)
+		humanMoved = humanMoved || _players[toInt(info._player)] == PlayerType::HUMAN;
+	if (!humanMoved)
+		return ;
+
+	while (!history.empty()) {
+		turn = history.back()._player;
+		board.RestoreMove(history.back());
+		history.pop_back();
+		if (_players[toInt(turn)] == PlayerType::HUMAN)
+			break ;
+	}
+	lastPlayer = getOther(turn);
+	lastMoveTime = 0.0;
+}
+
 // True on exit
 bool	Game::_menu() {
 	SDL_Event	event;
 
 	while (true) {
-		_render.renderMenu(_players[0], _players[1], _settings.aiDifficulty);
+		_render.renderMenu(_players[0], _players[1], _settings.aiDifficulty,
+			_settings.capture2, _settings.free3);
 		while (SDL_PollEvent(&event)) {
 			if (event.type == SDL_QUIT)
 				return (true);
@@ -66,6 +99,10 @@ bool	Game::_menu() {
 					_players[0] = _players[0] == PlayerType::AI ? PlayerType::HUMAN : PlayerType::AI;
 				else if (_render.isPlayerButton(PlayerID::P2, event.button.x, event.button.y))
 					_players[1] = _players[1] == PlayerType::AI	? PlayerType::HUMAN : PlayerType::AI;
+				else if (_render.isCaptureButton(event.button.x, event.button.y))
+					_settings.capture2 = !_settings.capture2;
+				else if (_render.isFreeThreeButton(event.button.x, event.button.y))
+					_settings.free3 = !_settings.free3;
 				else if (_render.isDifficultyButton(AIDifficulty::Easy, event.button.x, event.button.y))
 					_settings.aiDifficulty = AIDifficulty::Easy;
 				else if (_render.isDifficultyButton(AIDifficulty::Medium, event.button.x, event.button.y))

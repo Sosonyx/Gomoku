@@ -231,7 +231,8 @@ void Render::renderText(const char *text, int x, int y, int size, SDL_Color colo
     SDL_FreeSurface(surface);
 }
 
-void Render::renderMenu(PlayerType player1, PlayerType player2, AIDifficulty difficulty)
+void Render::renderMenu(PlayerType player1, PlayerType player2, AIDifficulty difficulty,
+    bool capturesOn, bool freeThreesOn)
 {
     if (!this->_renderer) {
         std::cerr << "Renderer not initialized" << std::endl;
@@ -252,6 +253,13 @@ void Render::renderMenu(PlayerType player1, PlayerType player2, AIDifficulty dif
         225, 205, 200, 255);
     renderText("PLAY", 350, 340, 36);
     renderText("EXIT", 350, 510, 36);
+
+    roundedBoxRGBA(this->_renderer, 150, 620, 550, 720, 20,
+        205, 185, 155, 255);
+    renderText(capturesOn ? "CAPTURES: ON" : "CAPTURES: OFF", 350, 670, 30);
+    roundedBoxRGBA(this->_renderer, 150, 740, 550, 840, 20,
+        205, 185, 155, 255);
+    renderText(freeThreesOn ? "FREE-THREES: ON" : "FREE-THREES: OFF", 350, 790, 30);
 
     roundedBoxRGBA(this->_renderer, 800, 280, 1300, 440, 20,
         225, 205, 180, 255);
@@ -309,6 +317,16 @@ bool Render::isDifficultyButton(AIDifficulty difficulty, int x, int y) const
     return (x >= left && x <= left + 160 && y >= 755 && y <= 835);
 }
 
+bool Render::isCaptureButton(int x, int y) const
+{
+    return (x >= 150 && x <= 550 && y >= 620 && y <= 720);
+}
+
+bool Render::isFreeThreeButton(int x, int y) const
+{
+    return (x >= 150 && x <= 550 && y >= 740 && y <= 840);
+}
+
 Move Render::pixelToGrid(int x, int y) const
 {
     const int gridX = (x - GridHorizontalMargin + GridSpacing / 2)
@@ -324,9 +342,13 @@ Move Render::pixelToGrid(int x, int y) const
 
 Move Render::detectPlayerMove(Board &board, PlayerID player,
     PlayerID lastPlayer, double moveTime,
-    uint16_t player1Captures, uint16_t player2Captures)
+    uint16_t player1Captures, uint16_t player2Captures,
+    const std::function<Move(void)> &suggest, bool &undo)
 {
     SDL_Event event;
+    undo = false;
+    _hintMove = Move::InvalidMove;
+    _hintStone = toStone(player);
     _hoveredMove = Move::InvalidMove;
     _hoveredMoveLegal = false;
     _hoveredStone = toStone(player);
@@ -338,6 +360,18 @@ Move Render::detectPlayerMove(Board &board, PlayerID player,
 
             if (event.type == SDL_KEYDOWN && event.key.keysym.sym == SDLK_ESCAPE)
                 exit(0);
+
+            if (event.type == SDL_KEYDOWN && event.key.keysym.sym == SDLK_h) {
+                _hintMove = suggest();
+                renderGame(board, lastPlayer, moveTime, player1Captures, player2Captures);
+            }
+
+            if (event.type == SDL_KEYDOWN
+                && (event.key.keysym.sym == SDLK_u || event.key.keysym.sym == SDLK_BACKSPACE)) {
+                undo = true;
+                _hintMove = Move::InvalidMove;
+                return Move::InvalidMove;
+            }
 
             if (event.type == SDL_MOUSEMOTION) {
                 Move move = pixelToGrid(event.motion.x, event.motion.y);
@@ -352,9 +386,12 @@ Move Render::detectPlayerMove(Board &board, PlayerID player,
             if (event.type == SDL_MOUSEBUTTONDOWN && event.button.button == SDL_BUTTON_LEFT) {
                 Move move = pixelToGrid(event.button.x, event.button.y);
                 if (move == _hoveredMove) {
-                    if (_hoveredMoveLegal)
+                    if (_hoveredMoveLegal) {
+                        _hintMove = Move::InvalidMove;
                         return move;
+                    }
                 } else if (move != Move::InvalidMove && board.isMoveLegal(move, player)) {
+                    _hintMove = Move::InvalidMove;
                     return move;
                 }
             }
@@ -377,6 +414,16 @@ void Render::renderGame(Board &board, PlayerID player, double moveTime,
 
     if (_hoveredMoveLegal)
         renderStone(_hoveredMove.x, _hoveredMove.y, _hoveredStone, true);
+
+    if (_hintMove != Move::InvalidMove) {
+        renderStone(_hintMove.x, _hintMove.y, _hintStone, true);
+        const int hintX = GridHorizontalMargin + (_hintMove.x + 1) * GridSpacing;
+        const int hintY = GridVerticalMargin + (_hintMove.y + 1) * GridSpacing;
+        aacircleRGBA(this->_renderer, hintX, hintY, StoneSize / 2 + 4, 30, 160, 60, 255);
+        aacircleRGBA(this->_renderer, hintX, hintY, StoneSize / 2 + 5, 30, 160, 60, 255);
+    }
+
+    renderText("H: HINT   U: UNDO", 1200, 480, 22, SDL_Color{255, 255, 255, 255});
 
     roundedBoxRGBA(this->_renderer, 1050, 700, 1350, 900, 20,
         225, 205, 180, 255);

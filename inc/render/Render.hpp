@@ -1,5 +1,6 @@
 #pragma once
 
+#include <functional>
 #include <SDL2/SDL.h>
 #include <SDL2/SDL_ttf.h>
 #include "board/Board.hpp"
@@ -17,6 +18,8 @@ class Render
 		Move			_hoveredMove;
 		bool			_hoveredMoveLegal;
 		Stone			_hoveredStone;
+		Move			_hintMove = Move::InvalidMove;
+		Stone			_hintStone = Stone::NONE;
 			
 		void renderBackground();
 		void renderGrid();
@@ -31,14 +34,18 @@ class Render
 		~Render();
 		void initRender();
 
-		void renderMenu(PlayerType player1, PlayerType player2, AIDifficulty difficulty);
+		void renderMenu(PlayerType player1, PlayerType player2, AIDifficulty difficulty,
+			bool capturesOn, bool freeThreesOn);
 		void renderGame(Board &board, PlayerID player, double moveTime,
 			uint16_t player1Captures, uint16_t player2Captures);
 		bool isStartButton(int x, int y) const;
 		bool isExitButton(int x, int y) const;
 		bool isPlayerButton(PlayerID player, int x, int y) const;
 		bool isDifficultyButton(AIDifficulty difficulty, int x, int y) const;
+		bool isCaptureButton(int x, int y) const;
+		bool isFreeThreeButton(int x, int y) const;
 		Move detectPlayerMove(Board &board, PlayerID player,
 			PlayerID lastPlayer, double moveTime,
-			uint16_t player1Captures, uint16_t player2Captures);
+			uint16_t player1Captures, uint16_t player2Captures,
+			const std::function<Move(void)> &suggest, bool &undo);
 };
