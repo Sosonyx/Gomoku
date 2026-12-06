@@ -48,12 +48,6 @@ class	SideView {
 		inline void	push(const StoneGroup &stoneGroup) {
 			push(stoneGroup.len, stoneGroup.stone);
 		};
-		inline void	pop(void) {
-			if (_size == 0)
-				throw(std::runtime_error("StoneGroup.pop(): _size == 0"));
-			_size--;
-			_len -= _arr[_size].len;
-		};
 
 		inline StoneGroup	&operator[](size_t n) {
 			if (n >= _size)

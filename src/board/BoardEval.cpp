@@ -38,7 +38,7 @@ Score	groupScore(const int len, const int openEnds, const bool hasMove) {
 		case 2:		base = (open ? ScoringWeights::Free2 : ScoringWeights::HalfBlocked2); break ;
 		case 3:		base = (open ? ScoringWeights::Free3 : ScoringWeights::HalfBlocked3); break ;
 		case 4:		base = (open ? ScoringWeights::Free4 : ScoringWeights::HalfBlocked4); break ;
-		default:	return (ScoringWeights::Win);	// 5 ou plus
+		default:	return (ScoringWeights::Win);
 	}
 	if (!hasMove)
 		return (base);

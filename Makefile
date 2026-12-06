@@ -9,8 +9,7 @@ SRC =  	main.cpp  \
 		render/Render.cpp	\
 		analysis/LineView.cpp	\
 		analysis/SideView.cpp	\
-		MinMax.cpp\
-		MinMax/MinMax.cpp\
+		MinMax.cpp
 
 D_SRC = src/
 

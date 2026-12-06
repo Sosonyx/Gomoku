@@ -8,8 +8,6 @@
 #include "board/BoardConfig.hpp"
 #include "board/Move.hpp"
 
-#include "minmax/StaticVector.hpp"
-
 #include "game/Settings.hpp"
 
 class RestoreMoveInfo;
@@ -59,8 +57,6 @@ class Board
 		Stone	_positionHas5(const Position pos) const;
 		Stone	_positionHas5(const size_t x, const size_t y) const
 		{	return (_positionHas5(Position(x, y)));	};
-
-		void	_iterOnWinPosition(void);
 
 		bool	_checkLastMoveWin(void);
 		bool	_checkWinBy5(const Position pos, const PlayerID player);
@@ -131,7 +127,6 @@ class Board
 			return (_board[x][y]);
 		}
 
-		inline bool	empty(void)	const {	return (_nStone[0] == 0 && _nStone[1] == 0);	}
 		inline bool	done(void)	const {	return (_done);	}
 		inline uint64_t	getTurnCount(void) const {
 			return (static_cast<uint64_t>(_nStone[0]) + _nStone[1]
@@ -151,7 +146,4 @@ class Board
 
 		int generateMoves(const PlayerID player, Move out[NBoardPositions]) const;
 
-
-		StaticVector<Move> &generateMoves(const PlayerID player, StaticVector<Move> &moves) const;
-		StaticVector<Move> &generateAllMoves(StaticVector<Move> &allMoves) const;
 };

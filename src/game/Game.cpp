@@ -39,7 +39,6 @@ Stone	Game::_startGame() {
 
 		const auto moveEnd = std::chrono::steady_clock::now();
 		lastMoveTime = std::chrono::duration<double>(moveEnd - moveStart).count();
-		// std::cout << std::format("{:10}", lastMoveTime) << std::endl;
 		lastPlayer = turn;
 
 		if (turn == PlayerID::P1)	turn = PlayerID::P2;

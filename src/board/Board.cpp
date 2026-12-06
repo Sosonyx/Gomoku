@@ -28,17 +28,6 @@ Stone	Board::_positionHas5(const Position pos) const {
 	return (Stone::NONE);
 }
 
-void	Board::_iterOnWinPosition(void) {
-	static constexpr size_t	IndexToCheckByCol[MinLenToWin] = {4, 1, 3, 0, 2};	// HardCoded ? care if MinLenToWin is changed
-
-	for (auto x = 0; x < BoardSize; ++x) {
-		for (auto y = IndexToCheckByCol[x % Board::MinLenToWin]; y < BoardSize; y += Board::MinLenToWin) {
-			playStone(Position(x, y), PlayerID::P1);
-		}
-	}
-	
-}
-
 // Check if we took the 5 aligned from previous play
 bool	Board::_checkLastMoveWin(void) {
 	if (_lastMoveWinner != Stone::NONE) {	// If last turn was winning for the other
@@ -215,7 +204,6 @@ void			Board::RestoreMove(const RestoreMoveInfo RMI)
 				--_nCapture[toInt(playerMove)];
 			}
 		}
-		// std::cout << *this;
 	}
 }
 
@@ -262,40 +250,4 @@ int	Board::generateMoves(const PlayerID player, Move out[]) const {
 		}
 	}
 	return (count);
-}
-
-StaticVector<Move> &Board::generateAllMoves(StaticVector<Move> &allMoves) const {
-	allMoves.empty();
-	if (_nStone[0] + _nStone[1] == 0) {
-		allMoves.push(Move(BoardSize / 2, BoardSize / 2));
-	} else {
-		for (size_t x = 0; x < BoardSize; ++x) {
-			for (size_t y = 0; y < BoardSize; ++y) {
-				if (_board[x][y] != Stone::NONE || _near[x][y] == 0)
-					continue ;
-				allMoves.push(Move(x, y));
-			}
-		}
-	}
-	return (allMoves);
-}
-
-
-StaticVector<Move> &Board::generateMoves(const PlayerID player, StaticVector<Move> &moves) const {
-	moves.empty();
-	if (_nStone[0] + _nStone[1] == 0) {
-		moves.push(Move(BoardSize / 2, BoardSize / 2));
-	} else {
-		for (size_t x = 0; x < BoardSize; ++x) {
-			for (size_t y = 0; y < BoardSize; ++y) {
-				if (_board[x][y] != Stone::NONE || _near[x][y] == 0)
-					continue ;
-
-				const Move	move(x, y);
-				if (isMoveLegal(move, player))
-					moves.push(move);
-			}
-		}
-	}
-	return (moves);
 }

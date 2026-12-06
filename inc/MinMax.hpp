@@ -10,5 +10,3 @@
 #include "analysis/ScoringWeights.hpp"
 
 Move	getBestMove(Board boardCpy, PlayerID player, uint64_t maxDepth);
-
-uint64_t	getLastSearchDepth(void);

@@ -84,14 +84,6 @@ class LineView {
 		LineView(const Board &board, Direction dir, const Position pos);					// Look at a position
 		LineView(const Board &board, Direction dir, const Move move, PlayerID playerID);	// Look at a move
 		
-		inline size_t	getLen(void) const {	// Returns the line len
-			return (_lineLen);
-		}
-
-		inline size_t	getGroupLen(void) const {	// Returns the len of consecutive pieces of the _stoneAtPos type at _pos in _dir direction
-			return (_groupLen);
-		}
-
 		const SideView	&getViewNegative(void) const;
 		const SideView	&getViewPositive(void) const;	// View to the right / bot in the vertical case
 
