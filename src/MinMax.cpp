@@ -236,7 +236,3 @@ Move	getBestMove(Board boardCpy, PlayerID player, uint64_t maxDepth) {
 uint64_t	getLastSearchDepth(void) {
 	return (g_lastDepth);
 }
-
-uint64_t	getLastSearchDepth(void) {
-	return (g_lastDepth);
-}
