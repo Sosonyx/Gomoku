@@ -33,7 +33,7 @@ namespace MinMax {
 
 	constexpr MoveScore::Score	Inf = ScoringWeights::Win;
 
-	// Garde-fou en temps : au dela de TimeLimit la recherche en cours est abandonnee
+	// Garde fou en temps : au dela de TimeLimit la recherche en cours est abandonnee
 	constexpr std::chrono::milliseconds	TimeLimit{450};
 	constexpr uint64_t					CheckEvery = 16;  	// on ne lit l'horloge que tous les CheckEvery noeuds
 };
@@ -223,9 +223,7 @@ MoveScore	negamax(Board &board, const PlayerID player, const uint64_t depth, con
 }	// namespace
 
 Move	getBestMove(Board boardCpy, PlayerID player, uint64_t maxDepth) {
-	// Approfondissement iteratif : profondeur 1, 2, ... maxDepth. On garde le coup du dernier niveau TERMINE.
-	// Un niveau interrompu par le temps est jete (resultat partiel non fiable).
-	const uint64_t	movesPlayed = boardCpy.getTurnCount();	// vrai numero de coup : "gagner au coup N" est compte depuis le debut de la partie
+	const uint64_t	movesPlayed = boardCpy.getTurnCount();
 
 	g_clock = SearchClock{};
 	g_clock.deadline = Clock::now() + MinMax::TimeLimit;
@@ -241,7 +239,7 @@ Move	getBestMove(Board boardCpy, PlayerID player, uint64_t maxDepth) {
 			break ;
 		best = r.move;
 		g_lastDepth = d;
-		if (r.score >= MinMax::Inf - 1000 || r.score <= -(MinMax::Inf - 1000))	// victoire / defaite forcee trouvee : inutile d'aller plus loin
+		if (r.score >= MinMax::Inf - 1000 || r.score <= -(MinMax::Inf - 1000))
 			break ;
 	}
 	return (best);
@@ -250,6 +248,3 @@ Move	getBestMove(Board boardCpy, PlayerID player, uint64_t maxDepth) {
 uint64_t	getLastSearchDepth(void) {
 	return (g_lastDepth);
 }
-
-// TODO : optimise with a transposition table, to avoid re-evaluating the same board position multiple times.
-
